@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}JobNexa AI - Smart Job Recommendations for a Brighter Future{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" type="image/png">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <meta name="theme-color" content="#0f1a4a">
+  <script>try{var t=localStorage.getItem("jobnexa-theme");if(t){document.documentElement.dataset.theme=t;}}catch(e){}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/interactive.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/brand.css') }}">
+</head>
+<body>
+<div class="wallpaper" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<div class="top-progress" id="top-progress" aria-hidden="true"></div>
+{% set ep = request.endpoint or '' %}
+<header class="nav">
+  <div class="nav-inner">
+    <a class="logo" href="{{ url_for('public.home') }}" aria-label="JobNexa AI home"><span class="logo-badge"><img src="{{ url_for('static', filename='img/jobnexa-mark-160.png') }}" alt="" width="34" height="34"></span><span class="logo-text">Job<b>Nexa</b></span><span class="logo-ai">AI</span></a>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">☰</button>
+    <nav id="nav-menu" class="nav-menu" aria-label="Main">
+      <a href="{{ url_for('public.home') }}" class="{{ 'active' if ep == 'public.home' }}" data-nav="home">Home</a>
+      <a href="{{ url_for('public.jobs') }}" class="{{ 'active' if ep in ('public.jobs', 'public.job_detail') }}">Find Jobs</a>
+      <a href="{{ url_for('public.home') }}#how-it-works" data-nav="how-it-works">How It Works</a>
+      <a href="{{ url_for('public.resources') }}" class="{{ 'active' if ep == 'public.resources' }}">Career Resources</a>
+      <a href="{{ url_for('public.about') }}" class="{{ 'active' if ep == 'public.about' }}">About Us</a>
+      <span class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch dark / light mode" title="Dark / light mode">🌙</button>
+        {% if g.user %}
+          {% set dash = {'seeker': 'seeker.dashboard', 'recruiter': 'recruiter.dashboard', 'admin': 'admin.dashboard'}[g.user['role']] %}
+          <a class="btn btn-outline btn-sm" href="{{ url_for(dash) }}">{{ g.user['role']|capitalize }} Dashboard</a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary btn-sm" type="submit">Logout</button>
+          </form>
+        {% else %}
+          <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">Login</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Sign Up</a>
+        {% endif %}
+      </span>
+    </nav>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes">
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}" role="alert">{{ message }}<button class="flash-close" aria-label="Dismiss">×</button></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{% if announcement %}<div class="announce-bar" role="status">📣 {{ announcement }}</div>{% endif %}
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <div class="logo logo-light"><span class="logo-badge"><img src="{{ url_for('static', filename='img/jobnexa-mark-160.png') }}" alt="" width="34" height="34"></span><span class="logo-text">Job<b>Nexa</b></span><span class="logo-ai">AI</span></div>
+      <p>An AI-based platform that matches your skills, education and interests with the right jobs, shows your match percentage and points you to the learning you need.</p>
+      <div class="social" aria-label="Social media">
+        <a href="https://www.linkedin.com" target="_blank" rel="noopener" aria-label="LinkedIn">in</a>
+        <a href="https://github.com" target="_blank" rel="noopener" aria-label="GitHub">gh</a>
+        <a href="https://twitter.com" target="_blank" rel="noopener" aria-label="X / Twitter">x</a>
+        <a href="https://facebook.com" target="_blank" rel="noopener" aria-label="Facebook">f</a>
+      </div>
+    </div>
+    <div>
+      <h4>Platform</h4>
+      <a href="{{ url_for('public.about') }}">About the platform</a>
+      <a href="{{ url_for('public.jobs') }}">Find Jobs</a>
+      <a href="{{ url_for('public.resources') }}">Career Resources</a>
+    </div>
+    <div>
+      <h4>Support</h4>
+      <a href="{{ url_for('public.contact') }}">Contact Us</a>
+      <a href="{{ url_for('public.help_center') }}">Help Center</a>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>
+      <a href="{{ url_for('public.terms') }}">Terms and Conditions</a>
+    </div>
+  </div>
+  <div class="copyright">&copy; {{ year }} JobNexa AI &middot; Smart Job Recommendations for a Brighter Future. Air University Kamra - Artificial Intelligence project. All rights reserved.</div>
+</footer>
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<button type="button" class="to-top" id="to-top" aria-label="Back to top" hidden>↑</button>
+<dialog class="confirm-dialog" id="confirm-dialog">
+  <form method="dialog">
+    <div class="confirm-icon">⚠️</div>
+    <p id="confirm-text">Are you sure?</p>
+    <div class="confirm-actions"><button value="cancel" class="btn btn-outline">Cancel</button><button value="ok" class="btn btn-primary" id="confirm-ok">Yes, continue</button></div>
+  </form>
+</dialog>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

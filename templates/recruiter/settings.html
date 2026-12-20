@@ -1,0 +1,37 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}Settings - JobNexa AI{% endblock %}
+{% block rcontent %}
+<div class="page-title"><h1>Settings</h1></div>
+<div class="grid grid-2 settings-grid">
+  <form class="card form" method="post" action="{{ url_for('recruiter.settings') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="account">
+    <h3>Account</h3>
+    <label for="name">Your name</label><input id="name" name="name" required maxlength="80" value="{{ g.user['name'] }}">
+    <label for="email">Email <small>(sign-in, cannot be changed here)</small></label><input id="email" value="{{ g.user['email'] }}" disabled>
+    <label for="phone">Phone <small>(optional)</small></label><input id="phone" name="phone" type="tel" maxlength="20" value="{{ g.user['phone'] }}">
+    <button class="btn btn-primary" type="submit" data-loading="Saving...">Save account</button>
+  </form>
+  <form class="card form" method="post" action="{{ url_for('recruiter.settings') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="password">
+    <h3>Change password</h3>
+    <label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" required autocomplete="current-password">
+    <label for="new_password">New password <small>(8+ characters, letters and numbers)</small></label><input id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password">
+    <label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" required autocomplete="new-password">
+    <button class="btn btn-primary" type="submit" data-loading="Saving...">Change password</button>
+    <p class="small muted">Other devices are signed out after a change.</p>
+  </form>
+  <form class="card form" method="post" action="{{ url_for('recruiter.settings') }}" data-ajax data-autosave>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="notifications">
+    <h3>Notifications</h3>
+    <div class="prefs-list">{% for key, (label, desc) in types.items() %}
+      <label class="pref-row"><input type="checkbox" name="pref_{{ key }}" value="1" {{ 'checked' if prefs.get(key, True) }}><span><strong>{{ label }}</strong><small class="muted">{{ desc }}</small></span></label>{% endfor %}</div>
+    <button class="btn btn-outline btn-sm js-hidden" type="submit">Save</button>
+    <p class="small muted">Changes save automatically.</p>
+  </form>
+  <div class="card">
+    <h3>Appearance</h3>
+    <p class="small muted">Switch between light and dark mode. Your choice is remembered in this browser.</p>
+    <button type="button" class="btn btn-outline" onclick="document.getElementById('theme-toggle').click()">🌓 Toggle dark mode</button>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Job Reviews - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'reviews' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <h1>Job review queue</h1>
+  <p class="muted">Recruiters submit jobs here before they go live. Approve to publish, or return with a note explaining what to change.</p>
+  {% for j in pending %}
+  <article class="card review-card">
+    <div class="row-between">
+      <div class="cs-head">
+        {% if j['logo_file'] %}<img class="co-logo" src="{{ url_for('public.company_logo', company_id=j['company_id']) }}" alt="">{% else %}<span class="co-logo co-initial">{{ (j['company'] or 'C')[:1]|upper }}</span>{% endif %}
+        <div><h3>{{ j['title'] }}</h3><p class="muted small">{{ j['company'] }} &middot; {{ j['location'] or 'Remote' }} &middot; by {{ j['poster'] }} &middot; submitted {{ j['submitted_at'][:16] }}</p></div>
+      </div>
+      <span class="status-pill st-pending_review">Pending Review</span>
+    </div>
+    <div class="tags"><span class="tag">{{ j['category'] }}</span><span class="tag tag-gray">{{ j['work_mode'] }}</span><span class="tag tag-gray">{{ j['job_type'] }}</span><span class="tag tag-gray">{{ j['experience_level'] }}</span><span class="tag tag-gray">{{ j['vacancies'] }} vacancies</span>
+      {% if j['salary_max'] %}<span class="tag tag-gray">PKR {{ '{:,}'.format(j['salary_min']) }}–{{ '{:,}'.format(j['salary_max']) }}</span>{% endif %}</div>
+    <p class="prewrap small">{{ j['description'] }}</p>
+    <div class="skills"><strong>Skills:</strong> {% for s in skills[j['id']] %}<span class="pill"><b>{{ s['name'] }}</b> · {{ s['importance'] }} · {{ s['proficiency'] }}{% if s['min_years'] is not none %} · {{ '%g'|format(s['min_years']) }}y{% endif %}</span>{% endfor %}</div>
+    <div class="review-actions">
+      <form method="post" action="{{ url_for('admin.approve_job', job_id=j['id']) }}" data-confirm="Approve and publish “{{ j['title'] }}”?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit">✓ Approve and publish</button></form>
+      <form method="post" action="{{ url_for('admin.return_job', job_id=j['id']) }}" class="return-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="sr-only" for="note{{ j['id'] }}">What should change?</label>
+        <input id="note{{ j['id'] }}" name="note" required minlength="5" maxlength="500" placeholder="What should the recruiter change?">
+        <button class="btn btn-outline" type="submit">↩ Return for changes</button></form>
+    </div>
+  </article>
+  {% else %}
+  <div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>All caught up</h3><p class="muted">No jobs are waiting for review.</p></div>
+  {% endfor %}
+  {% if returned %}
+  <div class="card mt"><h3>Returned for changes</h3>
+    {% for r in returned %}<div class="list-line row-between"><span><b>{{ r['title'] }}</b> <small class="muted">by {{ r['poster'] }}</small></span><small class="muted">{{ r['review_note'] }}</small></div>{% endfor %}</div>
+  {% endif %}
+</div></section>
+{% endblock %}

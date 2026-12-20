@@ -1,0 +1,77 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}Interview Management - JobNexa AI{% endblock %}
+{% block rcontent %}
+{% set here = request.full_path.rstrip('?') %}
+<div class="row-between page-title">
+  <div><h1>Interview Management</h1><p class="muted">Schedule, edit, cancel and complete interviews. Candidates are notified in the app and by e-mail.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('recruiter.shortlisted') }}">📅 Schedule from shortlist</a>
+</div>
+
+<div class="tabs">
+  {% for key, label in [('upcoming', 'Upcoming'), ('overdue', 'Needs outcome'), ('Completed', 'Completed'), ('Cancelled', 'Cancelled'), ('all', 'All')] %}
+  <a class="tab {{ 'active' if view == key }}" href="{{ url_for('recruiter.interviews', view=key, q=q or None) }}">{{ label }} <span>{{ total if key == 'all' else counts.get(key, 0) }}</span></a>{% endfor %}
+</div>
+<form class="filters-panel inline-search" method="get"><input type="hidden" name="view" value="{{ view }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search candidate or job" aria-label="Search interviews"></form>
+
+{% if view == 'overdue' and days %}<p class="warn-text small">These interviews are past their time. Mark them completed (with notes) or cancel them.</p>{% endif %}
+
+{% for day, items in days.items() %}
+<h3 class="day-head">{{ 'Today' if day == today else day }} <small class="muted">{{ items|length }} interview{{ 's' if items|length != 1 }}</small></h3>
+{% for iv in items %}
+<article class="card iv-card iv-{{ iv['status']|lower }}" id="iv-{{ iv['id'] }}">
+  <div class="iv-top">
+    <div class="iv-time"><b>{{ iv['scheduled_at'][11:16] }}</b><small>{{ iv['duration_min'] }} min</small></div>
+    {% if iv['picture'] and iv['share_picture'] %}<img class="ap-photo" src="{{ url_for('recruiter.applicant_picture', application_id=iv['application_id']) }}" alt="">
+    {% else %}<span class="ap-photo ap-initial">{{ iv['name'][:1]|upper }}</span>{% endif %}
+    <div class="grow">
+      <h3><a href="{{ url_for('recruiter.candidate', application_id=iv['application_id']) }}">{{ iv['name'] }}</a>
+        <span class="iv-status st-iv-{{ iv['status']|lower }}">{{ iv['status'] }}</span></h3>
+      <p class="small muted">{{ iv['job_title'] }} &middot; application {{ iv['app_status'] }}</p>
+      <p class="small"><span class="iv-type">{{ {'Online': '💻', 'On-site': '🏢', 'Phone Interview': '📞'}[iv['interview_type']] }} {{ iv['interview_type'] }}</span>
+        {% if iv['location'].startswith('http') %}<a href="{{ iv['location'] }}" target="_blank" rel="noopener noreferrer">Join meeting</a>{% else %}{{ iv['location'] }}{% endif %}</p>
+      {% if iv['notified_at'] %}<p class="small muted">✉ Candidate notified {{ iv['notified_at'][:16] }}</p>{% endif %}
+    </div>
+  </div>
+  {% if iv['notes'] %}<p class="small note-preview"><b>Notes:</b> {{ iv['notes'] }}</p>{% endif %}
+  <div class="row-actions">
+    <a class="btn btn-outline btn-xs" href="{{ url_for('recruiter.edit_interview', interview_id=iv['id'], next=here) }}">✏️ Edit</a>
+    {% if iv['status'] == 'Scheduled' %}
+    <form method="post" class="inline" action="{{ url_for('recruiter.notify_interview', interview_id=iv['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-xs">✉ Send notification</button></form>
+    <form method="post" class="inline" action="{{ url_for('recruiter.cancel_interview', interview_id=iv['id']) }}" data-ajax data-confirm="Cancel the interview with {{ iv['name'] }}? They will be notified."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-danger btn-xs">✕ Cancel</button></form>
+    {% endif %}
+  </div>
+  {% if iv['status'] == 'Scheduled' %}
+  <details class="ap-note" {{ 'open' if view == 'overdue' }}>
+    <summary>✔ Mark completed and record notes</summary>
+    <form method="post" action="{{ url_for('recruiter.complete_interview', interview_id=iv['id']) }}" class="form note-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}">
+      <label for="cn{{ iv['id'] }}">Interview notes</label>
+      <textarea id="cn{{ iv['id'] }}" name="notes" rows="3" maxlength="2000" placeholder="How did it go? Strengths, concerns, next steps">{{ iv['notes'] }}</textarea>
+      <label for="co{{ iv['id'] }}">Outcome <small>(optional, updates the application)</small></label>
+      <select id="co{{ iv['id'] }}" name="outcome"><option value="">Decide later</option><option>Shortlisted</option><option>Offered</option><option>Rejected</option></select>
+      <button class="btn btn-primary btn-sm" type="submit" data-loading="Saving...">✔ Mark completed</button>
+    </form>
+  </details>
+  {% else %}
+  <details class="ap-note"><summary>📝 Interview notes</summary>
+    <form method="post" action="{{ url_for('recruiter.interview_notes', interview_id=iv['id']) }}" class="note-form" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}">
+      <label class="sr-only" for="in{{ iv['id'] }}">Notes</label>
+      <textarea id="in{{ iv['id'] }}" name="notes" rows="3" maxlength="2000">{{ iv['notes'] }}</textarea>
+      <button class="btn btn-outline btn-sm" type="submit">Save notes</button></form></details>
+  {% endif %}
+</article>
+{% endfor %}
+{% else %}
+<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No interviews here</h3>
+  <p class="muted">{{ 'Nothing scheduled yet.' if view == 'upcoming' else 'Nothing in this list.' }}</p></div>
+{% endfor %}
+
+{% if waiting %}
+<div class="card mt"><h3>⏳ Waiting for an interview</h3><p class="small muted">Shortlisted candidates with nothing scheduled, best match first.</p>
+  {% for p in waiting %}<div class="list-line row-between"><span><b>{{ p['name'] }}</b> <small class="muted">{{ p['job_title'] }} &middot; {{ '%g'|format(p['match']) }}% match</small></span>
+    <a class="btn btn-outline btn-xs" href="{{ url_for('recruiter.new_interview', application=p['application_id'], next=here) }}">📅 Schedule</a></div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

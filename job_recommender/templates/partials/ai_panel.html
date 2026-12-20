@@ -1,0 +1,13 @@
+{# Gemini helper panel. The answer is fetched in the background; without JavaScript the form still works
+   and the answer arrives as a message. #}
+{% macro ai_panel(action, title, button, intro, note='') %}
+<section class="card ai-panel">
+  <div class="ai-head"><span class="ai-orb" aria-hidden="true">✨</span><div><h3>{{ title }}</h3><p class="small muted">{{ intro }}</p></div></div>
+  <form method="post" action="{{ action }}" data-ai>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary btn-sm" type="submit" data-loading="Thinking...">✨ {{ button }}</button>
+  </form>
+  <div class="ai-answer" hidden aria-live="polite"></div>
+  {% if note %}<p class="small muted ai-note-text">{{ note }}</p>{% endif %}
+</section>
+{% endmacro %}

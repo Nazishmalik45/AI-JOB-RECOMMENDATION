@@ -1,0 +1,53 @@
+{% extends "admin/layout.html" %}
+{% block title %}Admin Dashboard - JobNexa AI{% endblock %}
+{% block acontent %}
+<div class="rec-hero admin-hero">
+  <div class="rec-hero-text"><p class="eyebrow">Admin dashboard</p>
+    <h1 data-greet="{{ g.user['name'].split(' ')[0] }}">Welcome, {{ g.user['name'] }}</h1>
+    <p>{% if stats['pending'] or stats['reports_open'] or stats['recruiters_pending'] %}Needs your attention: {{ stats['pending'] }} job approval{{ 's' if stats['pending'] != 1 }}, {{ stats['reports_open'] }} open report{{ 's' if stats['reports_open'] != 1 }}, {{ stats['recruiters_pending'] }} recruiter{{ 's' if stats['recruiters_pending'] != 1 }} to verify.{% else %}Everything is up to date. 🎉{% endif %}</p>
+    <div class="hero-actions">
+      <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">👥 Manage Users</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin.jobs') }}">💼 Manage Jobs</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin.recruiters') }}">✅ Approve Recruiters{% if stats['recruiters_pending'] %} ({{ stats['recruiters_pending'] }}){% endif %}</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin.job_reports') }}">🚩 Review Job Reports{% if stats['reports_open'] %} ({{ stats['reports_open'] }}){% endif %}</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin_tools.resources') }}">📚 Manage Learning Resources</a>
+    </div>
+  </div>
+  <img class="rec-hero-art" src="{{ url_for('static', filename='img/illus-about.svg') }}" alt="">
+</div>
+
+<div class="grid stats admin-stats">
+  {% for label, value, icon, link in [
+      ('Total Users', stats['users'], '👥', url_for('admin.users')),
+      ('Job Seekers', stats['seekers'], '🎓', url_for('admin.users', role='seeker')),
+      ('Recruiters', stats['recruiters'], '🏢', url_for('admin.users', role='recruiter')),
+      ('Total Jobs', stats['jobs'], '💼', url_for('admin.jobs')),
+      ('Active Jobs', stats['active_jobs'], '🟢', url_for('admin.jobs', status='published')),
+      ('Pending Job Approvals', stats['pending'], '⏳', url_for('admin.reviews')),
+      ('Total Applications', stats['applications'], '📨', url_for('admin_tools.analytics', report='applications')),
+      ('Reported Jobs', stats['reported'], '🚩', url_for('admin.job_reports')),
+  ] %}
+  <a class="card stat stat-link {{ 'stat-alert' if label in ('Pending Job Approvals', 'Reported Jobs') and value }}" href="{{ link }}"><span class="stat-ic">{{ icon }}</span><span class="stat-n">{{ value }}</span><p>{{ label }}</p></a>
+  {% endfor %}
+</div>
+
+<div class="row-between page-title"><h2>Trends</h2>
+  <div class="tabs"><a class="tab {{ 'active' if period == '30d' }}" href="{{ url_for('admin.dashboard', period='30d') }}">Last 30 days</a><a class="tab {{ 'active' if period == '12m' }}" href="{{ url_for('admin.dashboard', period='12m') }}">Last 12 months</a></div></div>
+<div class="rec-grid viz-root">
+  <div class="card"><h3>User registration trends</h3><div class="chart" data-chart='{{ charts.registrations|tojson }}'></div></div>
+  <div class="card"><h3>Job posting trends</h3><div class="chart" data-chart='{{ charts.postings|tojson }}'></div></div>
+  <div class="card"><h3>Application trends</h3><div class="chart" data-chart='{{ charts.applications|tojson }}'></div></div>
+  <div class="card"><h3>Job categories <small class="muted">(active jobs)</small></h3><div class="chart" data-chart='{{ charts.categories|tojson }}'></div></div>
+</div>
+<p class="small muted">All charts are built from the live database. Hover or focus a chart to read exact values, or open “Show as table”.</p>
+
+<div class="rec-grid">
+  <div class="card"><h3>What people search for</h3>
+    {% for s in top_searches %}<div class="row-between list-line"><a href="{{ url_for('public.jobs', q=s['term']) }}">“{{ s['term'] }}”</a><span class="badge">{{ s['n'] }}×</span></div>
+    {% else %}<p class="muted">No searches yet.</p>{% endfor %}</div>
+  <div class="card"><h3>Most viewed jobs</h3>
+    {% for j in top_viewed %}<div class="row-between list-line"><a href="{{ url_for('admin.view_job', job_id=j['id']) }}">{{ j['title'] }} <small class="muted">{{ j['company'] }}</small></a><span class="badge">👁 {{ j['views'] }}</span></div>
+    {% else %}<p class="muted">No job views yet.</p>{% endfor %}
+    {% if stats['expired'] %}<p class="small warn-text mt">{{ stats['expired'] }} active job{{ 's' if stats['expired'] != 1 }} passed the deadline. <a href="{{ url_for('admin.jobs', flag='expired') }}">Close expired jobs</a></p>{% endif %}</div>
+</div>
+{% endblock %}

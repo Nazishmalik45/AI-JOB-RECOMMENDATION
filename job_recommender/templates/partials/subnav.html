@@ -1,0 +1,22 @@
+<div class="subnav"><div class="container">
+  {% if g.user['role'] == 'seeker' %}
+    <a href="{{ url_for('seeker.dashboard') }}" class="{{ 'active' if active == 'dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('seeker.profile') }}" class="{{ 'active' if active == 'profile' }}">My Profile</a>
+    <a href="{{ url_for('seeker.interests') }}" class="{{ 'active' if active == 'interests' }}">Career Interests</a>
+    <a href="{{ url_for('seeker.recommendations') }}" class="{{ 'active' if active == 'recs' }}">Recommendations</a>
+    <a href="{{ url_for('seeker_tools.skill_gap') }}" class="{{ 'active' if active == 'skill_gap' }}">Skill Gap</a>
+    <a href="{{ url_for('seeker_tools.resources') }}" class="{{ 'active' if active == 'resources' }}">Resources</a>
+    <a href="{{ url_for('seeker.saved') }}" class="{{ 'active' if active == 'saved' }}">Saved Jobs</a>
+    <a href="{{ url_for('seeker.applications') }}" class="{{ 'active' if active == 'apps' }}">My Applications</a>
+    <a href="{{ url_for('seeker_tools.notifications') }}" class="{{ 'active' if active == 'notifications' }}">Notifications{% if unread_notifications %} <span class="nav-badge" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
+    <a href="{{ url_for('account.seeker_settings') }}" class="{{ 'active' if active == 'settings' }}">Settings</a>
+  {% elif g.user['role'] == 'recruiter' %}
+    <a href="{{ url_for('recruiter.dashboard') }}">Recruiter dashboard</a>
+  {% elif g.user['role'] == 'admin' %}
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if active == 'dashboard' }}">Overview</a>
+    <a href="{{ url_for('admin.users') }}" class="{{ 'active' if active == 'users' }}">Users</a>
+    <a href="{{ url_for('admin.jobs') }}" class="{{ 'active' if active == 'jobs' }}">Jobs</a>
+    <a href="{{ url_for('admin.reviews') }}" class="{{ 'active' if active == 'reviews' }}">Job Reviews{% if pending_reviews %} <span class="nav-badge">{{ pending_reviews }}</span>{% endif %}</a>
+    <a href="{{ url_for('admin.messages') }}" class="{{ 'active' if active == 'messages' }}">Messages</a>
+  {% endif %}
+</div></div>

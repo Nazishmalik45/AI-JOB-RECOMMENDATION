@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Saved Jobs - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'saved' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <div class="row-between">
+    <div>
+      <h1>Saved jobs</h1>
+      <p class="muted">{{ total_saved }} saved job{{ '' if total_saved == 1 else 's' }}.</p>
+    </div>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('seeker.recommendations') }}">Explore AI Recommendations</a>
+  </div>
+
+  {% if total_saved %}
+  <form class="card filters-panel" method="get" action="{{ url_for('seeker.saved') }}">
+    <div class="fgrid">
+      <div><label for="sv-q">Search saved jobs</label>
+        <input id="sv-q" name="q" type="search" value="{{ q }}" placeholder="Title, company, location or skill"></div>
+      <div><label for="sv-cat">Category</label>
+        <select id="sv-cat" name="category"><option value="">All categories</option>
+          {% for c in all_categories %}<option value="{{ c }}" {{ 'selected' if category == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div><label for="sv-sort">Sort by</label>
+        <select id="sv-sort" name="sort">
+          <option value="date" {{ 'selected' if sort == 'date' }}>Date saved (newest first)</option>
+          <option value="match" {{ 'selected' if sort == 'match' }}>Match percentage (highest first)</option>
+        </select></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary btn-sm" type="submit">Apply filters</button>
+      {% if filtered or sort != 'date' %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker.saved') }}">Clear filters</a>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+
+  {% for j in jobs %}
+  <article class="card job">
+    <div class="job-head">
+      <div>
+        <h2><a href="{{ url_for('public.job_detail', job_id=j['id']) }}">{{ j['title'] }}</a></h2>
+        <p class="muted small">{{ j['company'] or 'Company' }} &middot; {{ j['location'] or 'Location not specified' }} &middot; {{ j['category'] }} &middot; {{ j['work_mode'] }} &middot; {{ j['job_type'] }}{% if not j['is_active'] %} &middot; <strong>closed</strong>{% endif %}</p>
+        <p class="muted small">
+          Saved {{ j['saved_at'][:10] }}
+          &middot; Application deadline:
+          {% if j['application_deadline'] %}
+            <strong>{{ j['application_deadline'] }}</strong>
+            {% if j['days_left'] is not none and 0 <= j['days_left'] <= 7 %}
+              <span class="prio prio-high">{{ 'Due today' if j['days_left'] == 0 else j['days_left'] ~ 'd left' }}</span>
+            {% elif j['days_left'] is not none and j['days_left'] < 0 %}
+              <span class="badge badge-rejected">Expired</span>
+            {% endif %}
+          {% else %}Not listed{% endif %}
+        </p>
+      </div>
+      {% if j['match_percent'] is not none %}<div class="match">{{ '%g'|format(j['match_percent']) }}%<small>match</small></div>{% endif %}
+    </div>
+    <div class="actions rec-actions">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('public.job_detail', job_id=j['id']) }}">View Details</a>
+      {% if j['is_active'] %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('seeker_tools.skill_gap', job_id=j['id']) }}">Skill Gap</a>
+        {% if j['id'] in applied %}<span class="ok-text">✓ Applied</span>
+        {% else %}
+        <form method="post" class="inline" action="{{ url_for('seeker.apply', job_id=j['id']) }}" data-ajax>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+          <button class="btn btn-primary btn-sm" type="submit">Apply Now</button>
+        </form>{% endif %}
+      {% endif %}
+      <form method="post" class="inline" action="{{ url_for('seeker.toggle_save', job_id=j['id']) }}" data-ajax>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+        <button class="btn btn-danger btn-sm" type="submit">Remove from Saved Jobs</button>
+      </form>
+    </div>
+  </article>
+  {% else %}
+    {% if filtered %}
+      <div class="card"><p class="empty">No saved jobs match your current search or category filter. <a href="{{ url_for('seeker.saved') }}">Clear filters</a>.</p></div>
+    {% else %}
+      <div class="card center">
+        <p class="empty">You haven't saved any jobs yet. Explore your AI recommendations to discover opportunities.</p>
+        <p><a class="btn btn-primary btn-sm" href="{{ url_for('seeker.recommendations') }}">Explore AI Recommendations</a></p>
+      </div>
+    {% endif %}
+  {% endfor %}
+</div></section>
+{% endblock %}

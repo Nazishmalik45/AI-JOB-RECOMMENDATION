@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Career Interests - JobNexa AI{% endblock %}
+{% macro checks(name, options, chosen, icons=False) %}
+<div class="choice-grid">{% for o in options %}
+  <label class="choice {{ 'on' if o in chosen }}"><input type="checkbox" name="{{ name }}" value="{{ o }}" {{ 'checked' if o in chosen }}>
+    <span>{% if icons %}{{ category_icons.get(o, '') }} {% endif %}{{ o }}</span></label>{% endfor %}</div>
+{% endmacro %}
+{% block content %}
+{% set active = 'interests' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container narrow-lg">
+  <h1>Career interests</h1>
+  <p class="muted">Tell the AI what kind of job you want. Your choices change the match percentage of every job and you can edit them whenever you like.</p>
+
+  {% if not editing %}
+  <div class="card pcard">
+    <div class="pc-head"><h2>Your preferences</h2>
+      <div class="actions">
+        <a class="btn btn-outline btn-sm" href="{{ url_for('seeker.interests', edit=1) }}">Edit preferences</a>
+        <form method="post" class="inline" action="{{ url_for('seeker.refresh_recommendations') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary btn-sm" type="submit" data-loading="Scoring jobs...">Generate recommendations</button></form>
+      </div></div>
+    <p><strong>Career fields</strong></p>
+    <div class="tags">{% for f in v.fields %}<span class="tag">{{ category_icons.get(f, '') }} {{ f }}</span>{% else %}<em class="muted">none chosen</em>{% endfor %}</div>
+    <dl class="kv pref-list">
+      <div><dt>Desired job title</dt><dd>{{ v.job_title or '—' }}</dd></div>
+      <div><dt>Preferred industry</dt><dd>{{ v.industry or 'Any' }}</dd></div>
+      <div><dt>Preferred location</dt><dd>{{ v.location or '—' }}</dd></div>
+      <div><dt>Remote / On-site / Hybrid</dt><dd>{{ v.work_modes|join(', ') or 'Any' }}</dd></div>
+      <div><dt>Full-Time / Part-Time / Internship</dt><dd>{{ v.job_types|join(', ') or 'Any' }}</dd></div>
+      <div><dt>Expected salary (PKR / month)</dt><dd>{% if v.salary_min or v.salary_max %}{{ '{:,}'.format(v.salary_min) }} &ndash; {{ '{:,}'.format(v.salary_max) if v.salary_max else 'open' }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Preferred experience level</dt><dd>{{ v.experience_level or 'Any' }}</dd></div>
+      <div><dt>Career goals</dt><dd>{{ v.goals|join(', ') or '—' }}</dd></div>
+    </dl>
+    {% if updated %}<p class="muted small">Last saved {{ updated[:16] }}</p>{% endif %}
+  </div>
+  {% else %}
+  <form class="card form" method="post" action="{{ url_for('seeker.interests') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="form-title">Career fields <small>(choose one or more)</small></h2>
+    {{ checks('fields', fields, v.fields, True) }}
+
+    <h2 class="form-section">Job preferences</h2>
+    <div class="row">
+      <div><label for="job_title">Desired job title</label>
+        <input id="job_title" name="job_title" maxlength="80" value="{{ v.job_title }}" placeholder="e.g. Junior Python Developer"></div>
+      <div><label for="industry">Preferred industry</label>
+        <select id="industry" name="industry"><option value="Any">Any industry</option>
+          {% for i in industries %}<option {{ 'selected' if v.industry == i }}>{{ i }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="row">
+      <div><label for="location">Preferred location</label>
+        <input id="location" name="location" list="loc-list" maxlength="80" value="{{ v.location }}" placeholder="e.g. Islamabad">
+        <datalist id="loc-list">{% for l in locations %}<option value="{{ l }}">{% endfor %}</datalist></div>
+      <div><label for="experience_level">Preferred experience level</label>
+        <select id="experience_level" name="experience_level"><option value="">Any level</option>
+          {% for l in levels %}<option {{ 'selected' if v.experience_level == l }}>{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <label>Remote / On-site / Hybrid <small>(pick any)</small></label>
+    {{ checks('work_modes', work_modes, v.work_modes) }}
+    <label>Full-Time / Part-Time / Internship <small>(pick any)</small></label>
+    {{ checks('job_types', job_types, v.job_types) }}
+    <div class="row">
+      <div><label for="salary_min">Expected salary from <small>(PKR per month)</small></label>
+        <input id="salary_min" name="salary_min" type="number" min="0" max="10000000" step="5000" value="{{ v.salary_min or '' }}"></div>
+      <div><label for="salary_max">Expected salary up to</label>
+        <input id="salary_max" name="salary_max" type="number" min="0" max="10000000" step="5000" value="{{ v.salary_max or '' }}"></div>
+    </div>
+
+    <h2 class="form-section">Career goals <small>(pick any)</small></h2>
+    {{ checks('goals', goals, v.goals) }}
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" name="action" value="generate">Save and generate recommendations</button>
+      <button class="btn btn-outline" type="submit" name="action" value="save">Save changes</button>
+      {% if has_saved %}<a class="btn btn-outline" href="{{ url_for('seeker.interests') }}">Cancel</a>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+</div></section>
+{% endblock %}

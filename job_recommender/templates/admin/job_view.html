@@ -1,0 +1,74 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ job['title'] }} - Admin - JobNexa AI{% endblock %}
+{% block acontent %}
+{% set here = request.path %}
+{% set expired = job['status'] == 'published' and job['application_deadline'] and job['application_deadline'] < today %}
+<p class="small"><a href="{{ url_for('admin.jobs') }}">&larr; Manage Jobs</a></p>
+<div class="row-between page-title"><div><p class="eyebrow">Job #{{ job['id'] }} &middot; <span class="status-pill st-{{ job['status'] }}">{{ labels[job['status']] }}</span></p><h1>{{ job['title'] }}</h1>
+  <p class="muted">{{ job['company'] }} &middot; {{ job['location'] or job['work_mode'] }} &middot; {{ job['category'] }} &middot; posted {{ job['created_at'][:10] }} by {% if job['posted_by'] %}<a href="{{ url_for('admin.view_user', user_id=job['posted_by']) }}">{{ job['poster'] }}</a>{% else %}import{% endif %}</p></div>
+  {% if job['is_active'] %}<a class="btn btn-outline" href="{{ url_for('public.job_detail', job_id=job['id']) }}" target="_blank">🌐 Public page</a>{% endif %}</div>
+<div class="cand-grid">
+  <div>
+    <section class="card"><h2>Job details</h2>
+      <div class="tags"><span class="tag">{{ job['work_mode'] }}</span><span class="tag tag-gray">{{ job['job_type'] }}</span><span class="tag tag-gray">{{ job['experience_level'] }}</span><span class="tag tag-gray">{{ job['vacancies'] }} vacancies</span>
+        {% if job['salary_max'] %}<span class="tag tag-gray">PKR {{ '{:,}'.format(job['salary_min']) }}–{{ '{:,}'.format(job['salary_max']) }}</span>{% endif %}
+        {% if job['application_deadline'] %}<span class="tag {{ 'tag-warn' if expired else 'tag-gray' }}">Deadline {{ job['application_deadline'] }}</span>{% endif %}</div>
+      <p class="prewrap">{{ job['description'] or 'No description.' }}</p>
+      <h3>Skills</h3><div class="tags">{% for s in skills %}<span class="pill">{{ s['name'] }} · {{ s['importance'] }}</span>{% else %}{{ job['required_skills']|replace('|', ', ') }}{% endfor %}</div>
+      {% if apps %}<h3 class="mt">Applications</h3><p class="small">{% for a in apps %}{{ a['n'] }} {{ a['status'] }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+    </section>
+    <section class="card" id="reports"><h2>🚩 Reports ({{ reports|length }})</h2>
+      {% for r in reports %}
+      <div class="report-line rp-{{ r['status']|lower }}">
+        <div class="row-between"><b>{{ r['reason'] }}</b><span class="status-pill st-{{ 'pending_review' if r['status'] == 'Open' else ('published' if r['status'] == 'Resolved' else 'draft') }}">{{ r['status'] }}</span></div>
+        {% if r['details'] %}<p class="small">{{ r['details'] }}</p>{% endif %}
+        <p class="small muted">Reported {{ r['created_at'][:16] }} by {{ r['reporter'] or 'deleted user' }}{% if r['admin_note'] %} &middot; Admin note: {{ r['admin_note'] }}{% endif %}</p>
+        {% if r['status'] == 'Open' %}
+        <form method="post" action="{{ url_for('admin.handle_report', report_id=r['id']) }}" class="return-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}#reports">
+          <input name="admin_note" maxlength="300" placeholder="Note (optional)" aria-label="Admin note">
+          <button class="btn btn-outline btn-xs" name="decision" value="Resolved">✓ Resolved</button>
+          <button class="btn btn-outline btn-xs" name="decision" value="Dismissed">Dismiss</button></form>
+        {% endif %}
+      </div>
+      {% else %}<p class="muted">Nobody has reported this job.</p>{% endfor %}
+    </section>
+  </div>
+  <aside>
+    <section class="card" id="moderate"><h3>Moderation actions</h3>
+      <div class="stack-actions">
+      {% if job['status'] == 'pending_review' %}
+        <form method="post" action="{{ url_for('admin.approve_job', job_id=job['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-primary btn-block">✓ Approve and publish</button></form>
+      {% endif %}
+      {% if job['status'] in ('pending_review', 'changes_requested', 'draft') %}
+        <form method="post" action="{{ url_for('admin.reject_job', job_id=job['id']) }}" class="note-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}">
+          <label for="rej">Reject with reason</label><input id="rej" name="note" required minlength="5" maxlength="500" placeholder="e.g. Not a real vacancy">
+          <button class="btn btn-danger btn-block">✕ Reject job</button></form>
+      {% endif %}
+      {% if job['status'] in ('published', 'closed') %}
+        <form method="post" action="{{ url_for('admin.toggle_job', job_id=job['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-block">{{ '🔒 Close job' if job['status'] == 'published' else '🔓 Reopen job' }}</button></form>
+      {% endif %}
+      {% if expired %}
+        <form method="post" action="{{ url_for('admin.close_expired_job', job_id=job['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-block">⌛ Close expired job</button></form>
+      {% endif %}
+      {% if job['status'] != 'removed' %}
+        <form method="post" action="{{ url_for('admin.remove_job', job_id=job['id']) }}" class="note-form" data-confirm="Remove this job as misleading? It disappears for everyone and the recruiter is told why."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}">
+          <label for="rm">Remove misleading job</label><input id="rm" name="note" required minlength="5" maxlength="500" placeholder="What is misleading?">
+          <button class="btn btn-danger btn-block">🛑 Remove job</button></form>
+      {% endif %}
+      </div>
+    </section>
+    <form class="card form" method="post" action="{{ url_for('admin.edit_moderation', job_id=job['id']) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>Moderation details</h3>
+      <label for="cat">Category</label><select id="cat" name="category">{% for c in categories %}<option {{ 'selected' if c == job['category'] }}>{{ c }}</option>{% endfor %}</select>
+      <label for="mnote">Internal moderation note</label><textarea id="mnote" name="moderation_note" rows="3" maxlength="500">{{ job['moderation_note'] }}</textarea>
+      {% if job['moderated_at'] %}<p class="small muted">Last moderated {{ job['moderated_at'][:16] }}</p>{% endif %}
+      <button class="btn btn-outline btn-sm" type="submit">Save moderation details</button>
+    </form>
+    {% if company %}<section class="card"><h3>Recruiter</h3><p><b>{{ company['company_name'] }}</b><br><small class="muted">{{ job['poster_email'] }}</small></p>
+      <p class="small">Verification: <b>{{ company['verification_status']|capitalize }}</b></p></section>{% endif %}
+    <section class="card"><h3>History</h3><ul class="timeline">{% for a in activity %}<li><span class="tl-dot tl-{{ a['action'] }}"></span><b>{{ a['action']|capitalize }}</b> <span class="muted small">{{ a['created_at'][:16] }}</span></li>{% else %}<li class="muted">No activity.</li>{% endfor %}</ul></section>
+  </aside>
+</div>
+{% endblock %}

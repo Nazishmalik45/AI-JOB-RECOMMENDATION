@@ -1,0 +1,23 @@
+{% extends "admin/layout.html" %}
+{% block title %}Job Reports - JobNexa AI{% endblock %}
+{% block acontent %}
+<div class="page-title"><h1>Job Reports</h1><p class="muted">Jobs that users flagged as misleading, wrong or unsafe. Open the job to remove it, or resolve / dismiss the report.</p></div>
+<div class="tabs">{% for k in ['Open', 'Resolved', 'Dismissed', 'all'] %}<a class="tab {{ 'active' if status == k }}" href="{{ url_for('admin.job_reports', status=k) }}">{{ 'All' if k == 'all' else k }} <span>{{ counts.values()|sum if k == 'all' else counts.get(k, 0) }}</span></a>{% endfor %}</div>
+{% for r in reports %}
+<article class="card report-card rp-{{ r['status']|lower }}">
+  <div class="row-between"><div><h3><a href="{{ url_for('admin.view_job', job_id=r['job_id']) }}">{{ r['title'] }}</a> <small class="muted">{{ r['company'] }}</small></h3>
+    <p class="small"><b>{{ r['reason'] }}</b>{% if r['details'] %} &middot; {{ r['details'] }}{% endif %}</p>
+    <p class="small muted">Reported {{ r['created_at'][:16] }} by {{ r['reporter'] or 'deleted user' }} &middot; job is {{ r['job_status']|replace('_', ' ') }}{% if r['admin_note'] %} &middot; Note: {{ r['admin_note'] }}{% endif %}</p></div>
+    <span class="status-pill st-{{ 'pending_review' if r['status'] == 'Open' else ('published' if r['status'] == 'Resolved' else 'draft') }}">{{ r['status'] }}</span></div>
+  <div class="row-actions">
+    <a class="btn btn-primary btn-xs" href="{{ url_for('admin.view_job', job_id=r['job_id']) }}#moderate">Review job</a>
+    {% if r['status'] == 'Open' %}
+    <form method="post" class="inline" action="{{ url_for('admin.handle_report', report_id=r['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="btn btn-outline btn-xs" name="decision" value="Resolved">✓ Mark resolved</button></form>
+    <form method="post" class="inline" action="{{ url_for('admin.handle_report', report_id=r['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="btn btn-outline btn-xs" name="decision" value="Dismissed">Dismiss</button></form>
+    {% else %}
+    <form method="post" class="inline" action="{{ url_for('admin.handle_report', report_id=r['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="btn btn-outline btn-xs" name="decision" value="Open">Reopen</button></form>
+    {% endif %}
+  </div>
+</article>
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No {{ status|lower if status != 'all' else '' }} reports</h3><p class="muted">When someone reports a job, it appears here.</p></div>{% endfor %}
+{% endblock %}

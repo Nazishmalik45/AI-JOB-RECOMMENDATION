@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} - JobNexa AI{% endblock %}
+{% block content %}
+<section class="section error-page"><div class="container narrow center">
+  <img class="error-art" src="{{ url_for('static', filename='img/illus-404.svg') }}" alt="">
+  <h1 class="big-code">{{ code }}</h1>
+  <h2>{{ title }}</h2>
+  {% if detail and code in (400, 413) %}<p class="muted">{{ detail }}</p>{% endif %}
+  <p class="center-flex"><a class="btn btn-primary" href="{{ url_for('public.home') }}">Back to home</a> <a class="btn btn-outline" href="{{ url_for('public.jobs') }}">Browse jobs</a></p>
+</div></section>
+{% endblock %}

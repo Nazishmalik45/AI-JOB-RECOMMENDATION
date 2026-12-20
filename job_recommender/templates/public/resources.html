@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Career Resources - JobNexa AI{% endblock %}
+{% block content %}
+<section class="page-head" data-particles><div class="container">
+  <h1>Career Resources</h1>
+  <p class="lead">Free and paid learning resources, organised by skill. Links open the provider's search or learning page.</p>
+</div></section>
+<section class="section"><div class="container">
+  <div class="grid grid-3">
+    {% for skill, items in grouped.items() %}
+    <div class="card">
+      <h3 class="cap">{{ skill }}</h3>
+      <ul class="plain">
+        {% for c in items %}<li><a href="{{ c['url'] }}" target="_blank" rel="noopener">{{ c['course_title'] }}</a> <span class="muted small">({{ c['provider'] }})</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+</div></section>
+{% endblock %}

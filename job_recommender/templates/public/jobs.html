@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Find Jobs - JobNexa AI{% endblock %}
+{% block content %}
+<section class="page-head" data-particles><div class="container">
+  <h1>Find Jobs</h1>
+  <p class="lead">Results update as you type. Press <kbd>/</kbd> to jump to the search box.</p>
+  <form class="filters live-filters" method="get" action="{{ url_for('public.jobs') }}" data-live-search="#job-results">
+    <div class="ac-wrap">
+      <input name="q" type="search" placeholder="Job title, skill or career field" value="{{ q }}" aria-label="Search"
+             autocomplete="off" data-suggest="{{ url_for('public.suggest') }}" data-hotkey="/">
+    </div>
+    <input name="location" type="text" placeholder="Location" value="{{ location }}" aria-label="Location">
+    <select name="category" aria-label="Category">
+      <option value="">All categories</option>
+      {% for c in all_categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-accent" type="submit">Search Jobs</button>
+    <div class="chip-row" role="group" aria-label="Work mode">
+      <span class="chip-label">Work mode</span>
+      <label class="fchip"><input type="radio" name="work_mode" value="" {{ 'checked' if not work_mode }}><span>Any</span></label>
+      {% for m in work_modes %}<label class="fchip"><input type="radio" name="work_mode" value="{{ m }}" {{ 'checked' if m == work_mode }}><span>{{ m }}</span></label>{% endfor %}
+    </div>
+    <div class="chip-row" role="group" aria-label="Job type">
+      <span class="chip-label">Job type</span>
+      <label class="fchip"><input type="radio" name="job_type" value="" {{ 'checked' if not job_type }}><span>Any</span></label>
+      {% for t in job_types %}<label class="fchip"><input type="radio" name="job_type" value="{{ t }}" {{ 'checked' if t == job_type }}><span>{{ t }}</span></label>{% endfor %}
+    </div>
+    <div class="chip-row">
+      <label class="chip-label" for="sort">Sort by</label>
+      <select id="sort" name="sort" class="select-sm">
+        {% for k, v in {'latest': 'Latest', 'salary': 'Highest salary', 'experience': 'Least experience', 'title': 'Title A-Z'}.items() %}
+        <option value="{{ k }}" {{ 'selected' if k == sort }}>{{ v }}</option>{% endfor %}
+      </select>
+      <a class="clear-link" href="{{ url_for('public.jobs') }}" data-clear-filters>Clear all</a>
+    </div>
+  </form>
+</div></section>
+<section class="section"><div class="container">
+  <div id="job-results" aria-live="polite">{% include "public/_job_results.html" %}</div>
+</div></section>
+{% endblock %}

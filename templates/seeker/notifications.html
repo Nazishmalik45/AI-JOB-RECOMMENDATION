@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Notifications - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'notifications' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container narrow-lg">
+  <div class="row-between">
+    <div>
+      <h1>Notifications</h1>
+      <p class="muted">{{ unread_total }} unread notification{{ '' if unread_total == 1 else 's' }}. Notifications are only generated when real events occur.</p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-outline btn-sm {{ 'is-active-btn' if not unread_only }}" href="{{ url_for('seeker_tools.notifications') }}">All</a>
+      <a class="btn btn-outline btn-sm {{ 'is-active-btn' if unread_only }}" href="{{ url_for('seeker_tools.notifications', filter='unread') }}">Unread ({{ unread_total }})</a>
+      {% if unread_total %}
+      <form method="post" action="{{ url_for('seeker_tools.mark_all_notifications_read') }}" class="inline" data-ajax>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary btn-sm" type="submit">Mark All as Read</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% for n in notifications %}
+  <article class="card notif-card {{ 'notif-read' if n['is_read'] else 'notif-unread' }}">
+    <div class="row-between">
+      <div>
+        {% if not n['is_read'] %}<span class="notif-dot" aria-label="Unread"></span>{% endif %}
+        <span class="tag tag-gray">{{ notif_types.get(n['kind'], (n['kind'],))[0] }}</span>
+        <strong class="notif-title">{{ n['title'] }}</strong>
+      </div>
+      <span class="muted small">{{ n['created_at'][:16] }}</span>
+    </div>
+    {% if n['body'] %}<p class="notif-body">{{ n['body'] }}</p>{% endif %}
+    <div class="actions">
+      {% if n['link'] %}<a class="btn btn-outline btn-xs" href="{{ n['link'] }}">Open</a>{% endif %}
+      {% if not n['is_read'] %}
+      <form method="post" action="{{ url_for('seeker_tools.mark_notification_read', notif_id=n['id']) }}" class="inline" data-ajax>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+        <button class="btn btn-outline btn-xs" type="submit">Mark as Read</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('seeker_tools.delete_notification', notif_id=n['id']) }}" class="inline" data-confirm="Delete this notification?" data-ajax>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger btn-xs" type="submit">Delete</button>
+      </form>
+    </div>
+  </article>
+  {% else %}
+  <div class="card center">
+    <p class="empty">{{ 'No unread notifications right now.' if unread_only else 'No notifications yet. Events like new recommendations, status updates, or approaching deadlines will appear here.' }}</p>
+  </div>
+  {% endfor %}
+
+  <div class="card mt" id="prefs">
+    <h2>Notification Preferences</h2>
+    <p class="muted small">Choose which events create notifications for your account.</p>
+    <form class="form" method="post" action="{{ url_for('seeker_tools.save_notification_prefs') }}" data-ajax data-autosave>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="prefs-list">
+        {% for key, (label, desc) in notif_types.items() %}
+        <label class="pref-row">
+          <input type="checkbox" name="pref_{{ key }}" value="1" {{ 'checked' if prefs.get(key, True) }}>
+          <span><strong>{{ label }}</strong><small class="muted">{{ desc }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" type="submit">Save Preferences</button>
+      </div>
+    </form>
+  </div>
+</div></section>
+{% endblock %}

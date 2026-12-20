@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'dashboard' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <h1>Admin overview</h1>
+  <div class="grid grid-4 stats">
+    <div class="card stat reveal"><span class="stat-n count-up" data-count="{{ stats['seekers'] }}">{{ stats['seekers'] }}</span><p>Job seekers</p></div>
+    <div class="card stat reveal"><span class="stat-n count-up" data-count="{{ stats['recruiters'] }}">{{ stats['recruiters'] }}</span><p>Recruiters</p></div>
+    <div class="card stat reveal"><span class="stat-n">{{ stats['active_jobs'] }} / {{ stats['jobs'] }}</span><p>Active / total jobs</p></div>
+    <div class="card stat reveal"><span class="stat-n count-up" data-count="{{ stats['applications'] }}">{{ stats['applications'] }}</span><p>Applications</p></div>
+  </div>
+  <div class="two-col">
+    <div class="card reveal"><h3>Active jobs by category</h3>
+      {% set top_n = (by_category|map(attribute='n')|max) if by_category else 1 %}
+      {% for c in by_category %}
+      <a class="bar-row bar-link" href="{{ url_for('public.jobs', category=c['category']) }}"><span>{{ c['category'] }}</span><div class="bar"><div class="fill grow-bar" style="width: {{ (100 * c['n'] / top_n)|round }}%"></div></div><b>{{ c['n'] }}</b></a>
+      {% else %}<p class="muted">No active jobs.</p>{% endfor %}
+    </div>
+    <div class="card reveal"><h3>Moderation</h3>
+      <p><a class="btn btn-outline" href="{{ url_for('admin.users') }}">Manage users ({{ stats['seekers'] + stats['recruiters'] + stats['admins'] }})</a></p>
+      <p><a class="btn btn-outline" href="{{ url_for('admin.jobs') }}">Manage jobs ({{ stats['jobs'] }})</a></p>
+      <p><a class="btn {{ 'btn-primary' if stats['pending'] else 'btn-outline' }}" href="{{ url_for('admin.reviews') }}">Job review queue ({{ stats['pending'] }} waiting)</a></p>
+      <p><a class="btn btn-outline" href="{{ url_for('admin.messages') }}">Contact messages ({{ stats['messages'] }}){% if stats['unread'] %} <span class="nav-badge">{{ stats['unread'] }} new</span>{% endif %}</a></p>
+      <h3 class="mt">New sign-ups</h3>
+      {% set peak = (signups|map(attribute='n')|max) if signups else 1 %}
+      <div class="spark" role="img" aria-label="Sign-ups per day">
+        {% for d in signups %}<span class="spark-bar" style="height: {{ (100 * d['n'] / peak)|round }}%" data-tip="{{ d['day'] }}: {{ d['n'] }}"></span>{% else %}<p class="muted small">No sign-ups yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="two-col mt">
+    <div class="card reveal"><h3>What people search for <small class="muted">({{ stats['searches'] }} searches saved)</small></h3>
+      {% for s in top_searches %}<div class="row-between list-line"><a href="{{ url_for('public.jobs', q=s['term']) }}">“{{ s['term'] }}”</a><span class="badge">{{ s['n'] }}×</span></div>
+      {% else %}<p class="muted">No searches yet. They appear here as visitors use Find Jobs.</p>{% endfor %}
+    </div>
+    <div class="card reveal"><h3>Most viewed jobs</h3>
+      {% for j in top_viewed %}<div class="row-between list-line"><a href="{{ url_for('public.job_detail', job_id=j['id']) }}">{{ j['title'] }} <small class="muted">{{ j['company'] }}</small></a><span class="badge">👁 {{ j['views'] }}</span></div>
+      {% else %}<p class="muted">No job views recorded yet.</p>{% endfor %}
+    </div>
+  </div>
+</div></section>
+{% endblock %}

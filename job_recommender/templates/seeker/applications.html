@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "partials/empty.html" import empty with context %}
+
+{% block title %}My Applications - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'apps' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <div class="row-between">
+    <div>
+      <h1>My applications</h1>
+      <p class="muted">Track platform and external job applications. Platform hiring statuses only update when a recruiter updates them (or if you withdraw).</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('seeker_tools.new_external_application') }}">+ Add External Application</a>
+  </div>
+
+  <div class="cat-pills">
+    <a class="chip {{ 'chip-active' if not status_filter }}" href="{{ url_for('seeker.applications') }}">All Statuses</a>
+    {% for s in statuses %}
+      <a class="chip {{ 'chip-active' if status_filter == s }}" href="{{ url_for('seeker.applications', status=s) }}">{{ s }}</a>
+    {% endfor %}
+  </div>
+
+  {% if applications %}
+  <div class="table-wrap"><table>
+    <thead>
+      <tr>
+        <th>Job</th>
+        <th>Company</th>
+        <th>Location</th>
+        <th>Date Applied</th>
+        <th>Match</th>
+        <th>Status</th>
+        <th>Source</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in applications %}
+      <tr>
+        <td><a href="{{ url_for('seeker_tools.application_detail', source=a['source'], app_id=a['app_id']) }}"><strong>{{ a['title'] }}</strong></a></td>
+        <td>{{ a['company'] or '—' }}</td>
+        <td>{{ a['location'] or '—' }}</td>
+        <td>{{ a['applied_at'][:10] }}</td>
+        <td>{% if a['match_percent'] is not none %}{{ '%g'|format(a['match_percent']) }}%{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td><span class="badge badge-{{ a['status']|lower|replace(' ', '-') }}">{{ a['status'] }}</span></td>
+        <td><span class="tag tag-gray">{{ 'External' if a['source'] == 'external' else 'Platform' }}</span></td>
+        <td class="row-actions">
+          <a class="btn btn-outline btn-xs" href="{{ url_for('seeker_tools.application_detail', source=a['source'], app_id=a['app_id']) }}">Details</a>
+          <form method="post" class="inline" action="{{ url_for('seeker_tools.remove_application', source=a['source'], app_id=a['app_id']) }}" data-confirm="Remove this application from your personal tracking list?" data-ajax>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-xs" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+    {% if status_filter %}{{ empty('No applications with status “' ~ status_filter ~ '”', 'Try another status.', [('Show all', url_for('seeker.applications'))]) }}
+    {% else %}{{ empty('No applications yet', 'Apply to a recommended job, or track one you applied to on another website.', [('Browse jobs', url_for('public.jobs')), ('Add external application', url_for('seeker_tools.new_external_application'))]) }}{% endif %}
+  {% endif %}
+</div></section>
+{% endblock %}

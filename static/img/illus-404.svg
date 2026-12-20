@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="A lost compass among floating job cards"><style>
+.float-a{animation:fa 6s ease-in-out infinite}.float-b{animation:fa 7s ease-in-out -2s infinite}.float-c{animation:fa 5.5s ease-in-out -1s infinite}
+.twinkle{animation:tw 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.d2{animation-delay:-1.3s}
+.spin-slow{animation:sp 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fa{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes tw{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes sp{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(35deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+  <defs><linearGradient id="f1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+  <text x="180" y="140" font-family="Arial Black, Arial" font-size="120" font-weight="900" fill="url(#f1)" opacity=".15" text-anchor="middle">404</text>
+  <g class="spin-slow"><circle cx="180" cy="110" r="44" fill="#fff" stroke="url(#f1)" stroke-width="8"/>
+    <path d="M180 76l12 34-12 34-12-34z" fill="url(#f1)"/><path d="M180 110l12 0-12 34z" fill="#0f1a4a" opacity=".3"/></g>
+  <circle cx="180" cy="110" r="5" fill="#0f1a4a"/>
+  <g class="float-a"><rect x="30" y="40" width="70" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/><rect x="42" y="52" width="40" height="6" rx="3" fill="#0f1a4a"/><rect x="42" y="64" width="28" height="5" rx="2.5" fill="#94a3b8"/></g>
+  <g class="float-c"><rect x="262" y="130" width="70" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/><rect x="274" y="142" width="40" height="6" rx="3" fill="#0f1a4a"/><rect x="274" y="154" width="28" height="5" rx="2.5" fill="#94a3b8"/></g>
+  <path d="M290 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#a855f7" class="twinkle"/>
+</svg>

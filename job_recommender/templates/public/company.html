@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ company['company_name'] }} - JobNexa AI{% endblock %}
+{% block content %}
+<section class="page-head company-head" data-particles><div class="container">
+  {% if is_owner %}<p class="owner-note">👁 This is how job seekers see your company. <a class="light-link" href="{{ url_for('recruiter.profile') }}">Edit profile</a></p>{% endif %}
+  <div class="company-hero">
+    {% if company['logo_file'] %}<img class="co-logo co-logo-xl" src="{{ url_for('public.company_logo', company_id=company['user_id']) }}?v={{ company['logo_file'] }}" alt="{{ company['company_name'] }} logo">
+    {% else %}<span class="co-logo co-logo-xl co-initial">{{ company['company_name'][:1]|upper }}</span>{% endif %}
+    <div><h1>{{ company['company_name'] }}</h1>
+      <p class="lead">{{ company['industry'] }}{% if company['company_size'] %} &middot; {{ company['company_size'] }}{% endif %}{% if company['location'] %} &middot; {{ company['location'] }}{% endif %}</p></div>
+  </div>
+</div></section>
+<section class="section"><div class="container two-col">
+  <div>
+    <div class="card"><h3>About</h3><p>{{ company['about'] or 'This company has not added a description yet.' }}</p></div>
+    <h2 class="mt">Open positions ({{ jobs|length }})</h2>
+    <div class="grid grid-2">
+      {% for job in jobs %}{% include "partials/job_card.html" %}
+      {% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><p class="muted">No open positions right now.</p></div>{% endfor %}
+    </div>
+  </div>
+  <aside class="card">
+    <h3>Contact</h3>
+    <ul class="cp-facts">
+      {% if company['website'] %}<li>🌐 <a href="{{ company['website'] }}" target="_blank" rel="noopener">{{ company['website'] }}</a></li>{% endif %}
+      {% if company['company_email'] %}<li>✉ <a href="mailto:{{ company['company_email'] }}">{{ company['company_email'] }}</a></li>{% endif %}
+      {% if company['phone'] %}<li>☎ {{ company['phone'] }}</li>{% endif %}
+      {% if company['address'] %}<li>🏢 {{ company['address'] }}</li>{% endif %}
+      {% if company['location'] %}<li>📍 {{ company['location'] }}</li>{% endif %}
+    </ul>
+  </aside>
+</div></section>
+{% endblock %}

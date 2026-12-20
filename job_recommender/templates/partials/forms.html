@@ -1,0 +1,18 @@
+{# Reusable password input with a show/hide toggle, optional strength meter and inline error slot. #}
+{% macro password_field(id, name, label, autocomplete, strength=False, match=None, hint=None) %}
+<label for="{{ id }}">{{ label }}{% if hint %} <small>{{ hint }}</small>{% endif %}</label>
+<div class="pw-wrap">
+  <input id="{{ id }}" name="{{ name }}" type="password" autocomplete="{{ autocomplete }}" required
+         {% if strength %}data-strength="{{ id }}-meter"{% endif %}
+         {% if match %}data-match="{{ match }}"{% endif %}
+         aria-describedby="{{ id }}-error">
+  <button type="button" class="pw-toggle" data-toggle-password="{{ id }}" aria-label="Show password" aria-pressed="false">Show</button>
+</div>
+{% if strength %}
+<div class="strength" id="{{ id }}-meter" aria-live="polite">
+  <div class="strength-bar"><span></span></div>
+  <small class="strength-text">Use 8+ characters with letters and numbers.</small>
+</div>
+{% endif %}
+<small class="field-msg" id="{{ id }}-error" role="alert"></small>
+{% endmacro %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+{% set ep = request.endpoint or '' %}
+<div class="rec-shell">
+  <button type="button" class="rec-side-toggle btn btn-outline btn-sm" data-toggle-side aria-controls="rec-side" aria-expanded="false">☰ Recruiter menu</button>
+  <aside class="rec-side" id="rec-side" aria-label="Recruiter menu">
+    <div class="rec-side-head">
+      <span class="rec-avatar">{{ g.user['name'][:1]|upper }}</span>
+      <div><strong>{{ g.user['name'] }}</strong><small>Recruiter</small></div>
+    </div>
+    <nav class="rec-nav">
+      {% set items = [
+        ('recruiter.dashboard', '🏠', 'Dashboard', 0),
+        ('recruiter.profile', '🏢', 'Company Profile', 0),
+        ('recruiter.new_job', '➕', 'Post a Job', 0),
+        ('recruiter.manage_jobs', '📋', 'Manage Jobs', 0),
+        ('recruiter.all_applicants', '👥', 'Applicants', 0),
+        ('recruiter.shortlisted', '⭐', 'Shortlisted Candidates', 0),
+        ('recruiter.interviews', '📅', 'Interview Management', 0),
+        ('recruiter.notifications', '🔔', 'Notifications', unread_notifications),
+        ('recruiter.settings', '⚙️', 'Settings', 0),
+      ] %}
+      {% for endpoint, icon, label, badge in items %}
+        {% set on = ep == endpoint or (endpoint == 'recruiter.manage_jobs' and ep in ('recruiter.edit_job', 'recruiter.preview_job'))
+                    or (endpoint == 'recruiter.all_applicants' and ep == 'recruiter.applicants') %}
+        <a href="{{ url_for(endpoint) }}" class="{{ 'active' if on }}" {{ 'aria-current=page' if on }}>
+          <span class="ri">{{ icon }}</span><span class="rl">{{ label }}</span>{% if badge %}<span class="nav-badge">{{ badge }}</span>{% endif %}</a>
+      {% endfor %}
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="rec-logout"><span class="ri">🚪</span><span class="rl">Logout</span></button>
+      </form>
+    </nav>
+  </aside>
+  <section class="rec-main">
+    {% block rcontent %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Job Seeker Dashboard - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'dashboard' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <div class="hello">
+    {% if profile and profile['picture'] %}<img class="avatar-lg" src="{{ url_for('profile.picture') }}?v={{ profile['picture'] }}" alt="Your profile picture">{% endif %}
+    <div><h1 data-greet="{{ g.user['name'].split(' ')[0] }}">Hello, {{ g.user['name'] }}</h1>
+      <p class="muted">Here is where your job search stands today.</p></div>
+  </div>
+  <div class="dash-top">
+    <div class="card ring-card reveal">
+      <div class="ring" style="--pct: {{ completion.total }}" role="img" aria-label="Profile {{ completion.total }} percent complete">
+        <span class="ring-n">{{ completion.total }}%</span></div>
+      <div>
+        <h3>Profile strength</h3>
+        <ul class="checklist">
+          {% for sec in completion.sections %}
+          <li class="{{ 'done' if sec.done }}"><a href="{{ url_for('seeker.profile') }}#{{ sec.anchor }}">{{ '✓' if sec.done else '○' }} {{ sec.label }}</a> <small class="muted">{{ sec.earned|round|int }}/{{ sec.weight }}</small></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="grid grid-2 stats mini-stats">
+      <a class="card stat stat-link reveal" href="{{ url_for('seeker.applications') }}"><span class="stat-n">{{ stats['total'] or 0 }}</span><p>Applications</p></a>
+      <a class="card stat stat-link reveal" href="{{ url_for('seeker.applications', status='Shortlisted') }}"><span class="stat-n">{{ stats['shortlisted'] or 0 }}</span><p>Shortlisted</p></a>
+      <a class="card stat stat-link reveal" href="{{ url_for('seeker.saved') }}"><span class="stat-n">{{ saved_count }}</span><p>Saved jobs</p></a>
+      <a class="card stat stat-link reveal" href="{{ url_for('seeker_tools.notifications') }}"><span class="stat-n">{{ unread_notifications }}</span><p>Unread alerts</p></a>
+    </div>
+  </div>
+
+  <div class="card journey-card">
+    <div class="row-between"><h3>🧭 Your career journey</h3><small class="muted">{{ journey|selectattr(1)|list|length }} of {{ journey|length }} steps done</small></div>
+    <ol class="journey">{% for label, ok, link in journey %}
+      <li class="{{ 'done' if ok }}{{ ' next' if loop.index0 == next_step }}"><a href="{{ link }}"><span class="j-dot">{{ '✓' if ok else loop.index }}</span><span class="j-label">{{ label }}</span></a></li>{% endfor %}
+    </ol>
+    {% if next_step is not none %}<p class="small">Next: <a href="{{ journey[next_step][2] }}"><b>{{ journey[next_step][0] }}</b> &rarr;</a></p>
+    {% else %}<p class="small ok-text">You completed the full loop. Keep improving skills and your matches keep getting better. 🔁</p>{% endif %}
+  </div>
+
+  <div class="quick-actions reveal">
+    <a class="qa" href="{{ url_for('seeker.profile') }}#skills"><span>🧩</span>Add skills</a>
+    <a class="qa" href="{{ url_for('seeker.interests') }}"><span>🎯</span>Career interests</a>
+    <a class="qa" href="{{ url_for('seeker.recommendations') }}"><span>✨</span>AI matches</a>
+    <a class="qa" href="{{ url_for('seeker_tools.skill_gap') }}"><span>📈</span>Skill gap</a>
+    <a class="qa" href="{{ url_for('public.jobs') }}"><span>🔍</span>Browse jobs</a>
+    <a class="qa" href="{{ url_for('seeker_tools.new_external_application') }}"><span>➕</span>Track outside job</a>
+  </div>
+
+  {% if recent %}
+  <div class="card reveal"><div class="row-between"><h3>Recent applications</h3><a href="{{ url_for('seeker.applications') }}">All &rarr;</a></div>
+    {% for a in recent %}<div class="row-between list-line"><a href="{{ url_for('public.job_detail', job_id=a['job_id']) }}">{{ a['title'] }} <small class="muted">{{ a['company'] }}</small></a>
+      <span><span class="badge badge-{{ a['status']|lower|replace(' ', '-') }}">{{ a['status'] }}</span> <small class="muted">{{ a['applied_at'][:10] }}</small></span></div>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not complete %}
+  <div class="card callout">
+    <h3>Complete your profile to unlock AI recommendations</h3>
+    <p>Add your education, experience and skills. It takes about a minute.</p>
+    <a class="btn btn-primary" href="{{ url_for('seeker.profile') }}">Complete profile</a>
+  </div>
+  {% else %}
+  <div class="row-between"><h2>Your top matches</h2><a href="{{ url_for('seeker.recommendations') }}">See all &rarr;</a></div>
+  {% for r in top %}{% include "partials/rec_card.html" %}{% else %}
+    <div class="card">No matches yet. Try adding more skills to your profile.</div>{% endfor %}
+  {% endif %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "partials/empty.html" import empty with context %}
+
+{% block title %}AI Job Recommendations - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'recs' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <div class="row-between">
+    <div><h1>AI job recommendations</h1>
+      <p class="muted">Every percentage is a weighted score of your skills and proficiency, education, experience, projects, interests and preferences against each job's requirements.
+        <a href="{{ url_for('seeker.profile') }}">Edit profile</a> &middot; <a href="{{ url_for('seeker.interests') }}">Edit career interests</a></p></div>
+  </div>
+
+  <div class="card run-bar">
+    <div>
+      <strong>Last updated: <time>{{ run['generated_at'] }}</time></strong>
+      <p class="muted small">Generated after: {{ run['reason'] }}. {{ total }} open jobs scored.</p>
+    </div>
+    <form method="post" action="{{ url_for('seeker.refresh_recommendations') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit" data-loading="Scoring jobs...">↻ Refresh Recommendations</button>
+    </form>
+  </div>
+  {% if reasons %}
+  <div class="flash flash-info stale" role="status"><span><strong>These recommendations may be out of date.</strong>
+    {{ reasons|join(' ') }} Press Refresh to score everything again.</span></div>
+  {% endif %}
+
+  <form class="card filters-panel" method="get" action="{{ url_for('seeker.recommendations') }}">
+    <div class="fgrid">
+      <div><label for="f-cat">Job category</label>
+        <select id="f-cat" name="category"><option value="">All categories</option>
+          {% for c in all_categories %}<option {{ 'selected' if args.category == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div><label for="f-loc">Location</label>
+        <select id="f-loc" name="location"><option value="">Any location</option>
+          {% for l in locations %}<option {{ 'selected' if args.location == l }}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="f-mode">Remote / On-site / Hybrid</label>
+        <select id="f-mode" name="work_mode"><option value="">Any</option>
+          {% for m in work_modes %}<option {{ 'selected' if args.work_mode == m }}>{{ m }}</option>{% endfor %}</select></div>
+      <div><label for="f-type">Internship / Full-Time / Part-Time</label>
+        <select id="f-type" name="job_type"><option value="">Any</option>
+          {% for t in job_types %}<option {{ 'selected' if args.job_type == t }}>{{ t }}</option>{% endfor %}</select></div>
+      <div><label for="f-level">Experience level</label>
+        <select id="f-level" name="level"><option value="">Any</option>
+          {% for l in levels %}<option {{ 'selected' if args.level == l }}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="f-match">Minimum match</label>
+        <select id="f-match" name="min_match">{% for m in [0, 30, 40, 50, 60, 70, 80] %}<option value="{{ m }}" {{ 'selected' if (args.min_match or '0') == m|string }}>{{ 'Any' if m == 0 else m ~ '% or more' }}</option>{% endfor %}</select></div>
+      <div><label for="f-smin">Salary from <small>(PKR/month)</small></label>
+        <input id="f-smin" name="salary_min" type="number" min="0" step="5000" value="{{ args.salary_min }}" placeholder="e.g. 80000"></div>
+      <div><label for="f-smax">Salary up to</label>
+        <input id="f-smax" name="salary_max" type="number" min="0" step="5000" value="{{ args.salary_max }}" placeholder="e.g. 200000"></div>
+      <div><label for="f-sort">Sort by</label>
+        <select id="f-sort" name="sort">{% for k, label in sort_options.items() %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary btn-sm" type="submit">Apply filters</button>
+      {% if filtered or sort != 'match' %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker.recommendations') }}">Clear filters</a>{% endif %}</div>
+  </form>
+
+  <p class="muted" id="result-count">Showing {{ results|length }} of {{ count }} matching job{{ '' if count == 1 else 's' }}{% if filtered %} (filtered from {{ total }}){% endif %}.</p>
+  {% for r in results %}{% include "partials/rec_card.html" %}
+  {% else %}{{ empty('No jobs match these filters', 'Clear the filters or lower the minimum match. Adding more skills to your profile also brings more matches.', [('Clear filters', url_for('seeker.recommendations')), ('Add skills', url_for('seeker.profile') ~ '#skills')]) }}{% endfor %}
+
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker.recommendations', page=page - 1, **query) }}">&larr; Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker.recommendations', page=page + 1, **query) }}">Next &rarr;</a>{% endif %}
+  </nav>{% endif %}
+</div></section>
+{% endblock %}

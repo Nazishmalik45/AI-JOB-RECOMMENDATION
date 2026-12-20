@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import password_field %}
+{% block title %}Login - JobNexa AI{% endblock %}
+{% block content %}
+<section class="section auth-wrap"><div class="container auth-split ">
+  <aside class="auth-art" aria-hidden="true">
+    <img class="auth-logo" src="{{ url_for('static', filename='img/jobnexa-logo.png') }}" alt="">
+    <img class="auth-illus" src="{{ url_for('static', filename='img/illus-auth.svg') }}" alt="">
+    <h2>Welcome back to JobNexa AI</h2><p>Your AI-matched jobs, applications and skill plan are waiting.</p>
+  </aside>
+  <div class="auth-form-col">
+  <form class="card form" method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" data-auth-form novalidate>
+    <h1>Welcome back</h1>
+    <p class="muted">Log in to see your matches, applications and dashboard.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required autofocus autocomplete="username" data-validate="email" aria-describedby="email-error" value="{{ email }}">
+    <small class="field-msg" id="email-error" role="alert"></small>
+
+    {{ password_field('password', 'password', 'Password', 'current-password') }}
+
+    <div class="row-between auth-options">
+      <label class="check"><input type="checkbox" name="remember" value="1" {{ 'checked' if remember }}> Remember me</label>
+      <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+    </div>
+
+    <button class="btn btn-primary btn-block" type="submit" data-loading="Logging in...">Login</button>
+    <p class="muted center">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+  </form>
+</div></div></section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

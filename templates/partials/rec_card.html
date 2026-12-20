@@ -1,0 +1,37 @@
+{# One recommended job. Needs r (result dict), applied and saved (sets of job ids). #}
+{% set here = request.full_path.rstrip('?') %}
+<article class="card job rec" id="job-{{ r['job_id'] }}">
+  <div class="job-head">
+    <div>
+      <h2><a href="{{ url_for('public.job_detail', job_id=r['job_id']) }}">{{ r['title'] }}</a></h2>
+      <p class="muted small">{{ r['company'] or 'Company' }} &middot; {{ r['location'] or 'Location not specified' }}</p>
+      <div class="tags"><span class="tag">{{ category_icons.get(r['category'], '') }} {{ r['category'] }}</span>
+        <span class="tag tag-gray">{{ r['work_mode'] }}</span><span class="tag tag-gray">{{ r['job_type'] }}</span>
+        <span class="tag tag-gray">{{ r['experience_level'] }}</span></div>
+    </div>
+    <div class="match" aria-label="Match {{ r['match_percent'] }} percent">{{ '%g'|format(r['match_percent']) }}%<small>match</small></div>
+  </div>
+  <div class="bar"><div class="fill" style="width: {{ r['match_percent'] }}%"></div></div>
+  <p class="muted small">
+    {% if r['salary_max'] %}PKR {{ '{:,}'.format(r['salary_min']) }} &ndash; {{ '{:,}'.format(r['salary_max']) }} per month{% else %}Salary not listed{% endif %}
+    &middot; {{ '%g'|format(r['min_experience']) }}+ yr experience &middot; Posted {{ r['created_at'][:10] }}</p>
+  <p class="clamp">{{ r['description'] }}</p>
+  <div class="skills"><strong>You have:</strong>
+    {% for s in r['matched_skills'] %}<span class="pill {{ 'weak' if s in r.get('weak_skills', []) else 'ok' }}">{{ s }}</span>{% else %}<em>none yet</em>{% endfor %}</div>
+  <div class="skills"><strong>Skill gap:</strong>
+    {% for s in r['missing_skills'] %}<span class="pill miss">{{ s }}</span>{% else %}<em>No gap, you cover every required skill.</em>{% endfor %}</div>
+  <div class="actions rec-actions">
+    <a class="btn btn-outline btn-sm" href="{{ url_for('public.job_detail', job_id=r['job_id']) }}">View Details</a>
+    <form method="post" class="inline" action="{{ url_for('seeker.toggle_save', job_id=r['job_id']) }}" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}#job-{{ r['job_id'] }}">
+      <button class="btn btn-outline btn-sm {{ 'is-saved' if r['job_id'] in saved }}" type="submit">{{ '★ Saved' if r['job_id'] in saved else '☆ Save Job' }}</button>
+    </form>
+    {% if r['job_id'] in applied %}<span class="ok-text">✓ Applied</span>
+    {% else %}<form method="post" class="inline" action="{{ url_for('seeker.apply', job_id=r['job_id']) }}" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}#job-{{ r['job_id'] }}">
+      <button class="btn btn-primary btn-sm" type="submit">Apply Now</button></form>{% endif %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('seeker.analyze_match', job_id=r['job_id']) }}">Analyze My Match</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('seeker_tools.skill_gap', job_id=r['job_id']) }}">Skill Gap</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('seeker.missing_skills', job_id=r['job_id']) }}">Find Missing Skills</a>
+  </div>
+</article>

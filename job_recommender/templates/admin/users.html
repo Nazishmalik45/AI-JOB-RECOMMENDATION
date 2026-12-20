@@ -1,0 +1,39 @@
+{% extends "admin/layout.html" %}
+{% block title %}Manage Users - JobNexa AI{% endblock %}
+{% block acontent %}
+{% set here = request.full_path.rstrip('?') %}
+<div class="page-title"><h1>Manage Users</h1><p class="muted">Search, view, edit, suspend and reactivate accounts. Passwords are stored as secure one-way hashes and can never be viewed.</p></div>
+<div class="tabs">
+  <a class="tab {{ 'active' if not role }}" href="{{ url_for('admin.users', q=q or None, status=status or None) }}">All <span>{{ counts.values()|sum }}</span></a>
+  {% for r, label in [('seeker', 'Job seekers'), ('recruiter', 'Recruiters'), ('admin', 'Admins')] %}
+  <a class="tab {{ 'active' if role == r }}" href="{{ url_for('admin.users', role=r, q=q or None, status=status or None) }}">{{ label }} <span>{{ counts.get(r, 0) }}</span></a>{% endfor %}
+</div>
+<form class="filters-panel card toolbar" method="get">
+  {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
+  <div class="tb-search"><span aria-hidden="true">🔍</span><input type="search" name="q" value="{{ q }}" placeholder="Search by name, e-mail or user ID" aria-label="Search users"></div>
+  <label class="tb-sort">Status <select name="status"><option value="">Any</option><option value="active" {{ 'selected' if status == 'active' }}>Active</option><option value="suspended" {{ 'selected' if status == 'suspended' }}>Suspended</option></select></label>
+  <label class="tb-sort">Sort <select name="sort"><option value="newest">Newest</option><option value="oldest" {{ 'selected' if sort == 'oldest' }}>Oldest</option><option value="name" {{ 'selected' if sort == 'name' }}>Name</option></select></label>
+</form>
+{% if users %}
+<div class="table-wrap"><table class="jobs-table" id="users-table">
+  <thead><tr><th>User ID</th><th>Name</th><th>Email</th><th>Role</th><th>Registration Date</th><th>Account Status</th><th class="th-actions">Actions</th></tr></thead>
+  <tbody>{% for u in users %}
+  <tr>
+    <td data-label="ID">#{{ u['id'] }}</td>
+    <td data-label="Name"><a class="jt" href="{{ url_for('admin.view_user', user_id=u['id']) }}">{{ u['name'] }}</a></td>
+    <td data-label="Email">{{ u['email'] }}</td>
+    <td data-label="Role"><span class="role-pill role-{{ u['role'] }}">{{ {'seeker': 'Job seeker', 'recruiter': 'Recruiter', 'admin': 'Admin'}[u['role']] }}</span></td>
+    <td data-label="Registered">{{ u['created_at'][:10] }}</td>
+    <td data-label="Status">{% if u['is_active'] %}<span class="status-pill st-published">Active</span>{% else %}<span class="status-pill st-closed" title="{{ u['suspended_reason'] }}">Suspended</span>{% endif %}</td>
+    <td data-label="Actions" class="row-actions">
+      <a class="btn btn-outline btn-xs" href="{{ url_for('admin.view_user', user_id=u['id']) }}">👁 View</a>
+      {% if u['id'] != g.user['id'] %}
+        {% if u['is_active'] %}<a class="btn btn-outline btn-xs" href="{{ url_for('admin.view_user', user_id=u['id']) }}#suspend">⏸ Suspend</a>
+        {% else %}<form method="post" class="inline" action="{{ url_for('admin.toggle_user', user_id=u['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-primary btn-xs">▶ Reactivate</button></form>{% endif %}
+      {% else %}<span class="muted small">You</span>{% endif %}
+    </td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+<p class="small muted">{{ users|length }} user{{ 's' if users|length != 1 }} shown.</p>
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No users match</h3><p class="muted">Try a different search or role.</p></div>{% endif %}
+{% endblock %}

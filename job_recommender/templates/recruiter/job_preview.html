@@ -1,0 +1,74 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}Preview: {{ job['title'] }} - JobNexa AI{% endblock %}
+{% block rcontent %}
+{% set status = job['status'] %}
+<div class="row-between page-title">
+  <div><p class="eyebrow">Job preview &middot; <span class="status-pill st-{{ status }}">{{ labels[status] }}</span></p><h1>{{ job['title'] }}</h1></div>
+  <a class="btn btn-outline" href="{{ url_for('recruiter.edit_job', job_id=job['id']) }}">✏️ Edit Job</a>
+</div>
+{% include "recruiter/_workflow.html" %}
+{% if job['review_note'] and status == 'changes_requested' %}<div class="card review-note"><strong>Admin feedback:</strong> {{ job['review_note'] }}</div>{% endif %}
+
+<div class="two-col">
+  <article class="card preview-full">
+    <div class="job-card-head">
+      {% if company.get('logo_file') %}<img class="co-logo" src="{{ url_for('public.company_logo', company_id=g.user['id']) }}?v={{ company['logo_file'] }}" alt="">
+      {% else %}<div class="job-icon">{{ category_icons.get(job['category'], '💼') }}</div>{% endif %}
+      <div><h2>{{ job['title'] }}</h2><p class="muted">{{ job['company'] or 'Company' }} &middot; {{ job['location'] or 'Location not set' }}</p></div>
+    </div>
+    <div class="tags"><span class="tag">{{ job['category'] }}</span><span class="tag tag-gray">{{ job['work_mode'] }}</span><span class="tag tag-gray">{{ job['job_type'] }}</span>
+      <span class="tag tag-gray">{{ job['experience_level'] }}</span><span class="tag tag-gray">{{ job['vacancies'] }} vacanc{{ 'y' if job['vacancies'] == 1 else 'ies' }}</span></div>
+    {% if job['salary_max'] %}<p class="salary">PKR {{ '{:,}'.format(job['salary_min']) }} &ndash; {{ '{:,}'.format(job['salary_max']) }} <small>/ month</small></p>{% endif %}
+    <h3>About the role</h3>
+    <p class="prewrap">{{ job['description'] or 'No description yet.' }}</p>
+    <h3>Required skills</h3>
+    {% if skills %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Skill</th><th>Importance</th><th>Proficiency</th><th>Min. years</th></tr></thead>
+      <tbody>{% for s in skills %}<tr><td><b>{{ s['name'] }}</b></td><td><span class="imp imp-{{ s['importance']|lower }}">{{ s['importance'] }}</span></td><td>{{ s['proficiency'] }}</td><td>{{ '%g'|format(s['min_years']) if s['min_years'] is not none else '-' }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">No skills added.</p>{% endif %}
+    <h3>Requirements</h3>
+    <ul>
+      <li>Education: {{ education_levels[job['min_education']] }} or above</li>
+      <li>Experience: {{ '%g'|format(job['min_experience']) }}+ year(s)</li>
+      {% if job['industry'] %}<li>Industry: {{ job['industry'] }}</li>{% endif %}
+      {% if job['application_deadline'] %}<li>Apply by: {{ job['application_deadline'] }}</li>{% endif %}
+    </ul>
+  </article>
+
+  <aside>
+    <div class="card">
+      <h3>Validation</h3>
+      {% if problems %}
+        <p class="small">Fix these before {{ 'submitting' if approval else 'publishing' }}:</p>
+        <ul class="problem-list">{% for p in problems %}<li>✕ {{ p }}</li>{% endfor %}</ul>
+      {% else %}<p class="ok-text">✓ Everything required is filled in.</p>{% endif %}
+    </div>
+    <div class="card">
+      <h3>Actions</h3>
+      <div class="stack-actions">
+        {% if status in ('draft', 'changes_requested') %}
+          <form method="post" action="{{ url_for('recruiter.submit_job', job_id=job['id']) }}" {% if approval %}data-confirm="Submit this job for admin review?"{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary btn-block" type="submit" {{ 'disabled' if problems }} data-loading="Submitting...">🚀 {{ 'Submit for Review' if approval else 'Publish Job' }}</button></form>
+        {% elif status == 'pending_review' %}
+          <p class="small">⏳ Waiting for admin approval since {{ job['submitted_at'][:16] }}.</p>
+        {% elif status == 'published' %}
+          <a class="btn btn-outline btn-block" href="{{ url_for('public.job_detail', job_id=job['id']) }}" target="_blank">🌐 View live page</a>
+          <a class="btn btn-outline btn-block" href="{{ url_for('recruiter.applicants', job_id=job['id']) }}">👥 Applicants</a>
+        {% endif %}
+        <a class="btn btn-outline btn-block" href="{{ url_for('recruiter.edit_job', job_id=job['id']) }}">✏️ Edit Job</a>
+        {% if status in ('published', 'closed') %}
+          <form method="post" action="{{ url_for('recruiter.toggle_job', job_id=job['id']) }}" {% if status == 'published' %}data-confirm="Close this job? It will stop accepting applications."{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-outline btn-block" type="submit">{{ '🔒 Close Job' if status == 'published' else '🔓 Reopen Job' }}</button></form>
+        {% endif %}
+        <form method="post" action="{{ url_for('recruiter.delete_job', job_id=job['id']) }}" data-confirm="{{ 'Delete this draft?' if status == 'draft' else 'Delete this job and all its applications? This cannot be undone.' }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger btn-block" type="submit">🗑 {{ 'Delete Draft' if status == 'draft' else 'Delete Job' }}</button></form>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} resource - JobNexa AI{% endblock %}
+{% block acontent %}
+<p class="small"><a href="{{ url_for('admin_tools.resources') }}">&larr; Learning Resources</a></p>
+<div class="page-title"><h1>{{ 'Edit resource' if editing else 'Add resource' }}</h1></div>
+<form class="card form narrow-form" method="post" data-dirty-guard>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <label for="title">Resource title</label><input id="title" name="title" required minlength="3" maxlength="150" value="{{ r.get('title', '') }}">
+  <div class="row"><div><label for="skill">Skill</label><input id="skill" name="skill" required maxlength="40" value="{{ r.get('skill', '') }}" placeholder="e.g. python"></div>
+    <div><label for="category">Category</label><select id="category" name="category">{% for c in categories %}<option {{ 'selected' if r.get('category') == c }}>{{ c }}</option>{% endfor %}</select></div></div>
+  <div class="row"><div><label for="resource_type">Resource type</label><select id="resource_type" name="resource_type">{% for t in types %}<option {{ 'selected' if r.get('resource_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label for="platform">Platform</label><input id="platform" name="platform" maxlength="80" value="{{ r.get('platform', '') }}" placeholder="e.g. Coursera, YouTube"></div></div>
+  <label for="url">URL</label><input id="url" name="url" type="url" required maxlength="500" value="{{ r.get('url', '') }}" placeholder="https://">
+  <label for="description">Description</label><textarea id="description" name="description" rows="3" maxlength="1000" data-counter>{{ r.get('description', '') }}</textarea>
+  <div class="row"><div><label for="difficulty">Difficulty level</label><select id="difficulty" name="difficulty">{% for l in levels %}<option {{ 'selected' if r.get('difficulty') == l }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="duration">Duration</label><input id="duration" name="duration" maxlength="40" value="{{ r.get('duration', '') }}" placeholder="e.g. 6 hours, 4 weeks"></div></div>
+  <div class="row"><div><label for="price_status">Free / Paid <small>(Unknown = not verified)</small></label><select id="price_status" name="price_status">{% for p in prices %}<option {{ 'selected' if r.get('price_status') == p }}>{{ p }}</option>{% endfor %}</select></div>
+    <div><label for="topic">Topic <small>(optional)</small></label><input id="topic" name="topic" maxlength="80" value="{{ r.get('topic', '') }}"></div></div>
+  <label class="pref-row"><input type="checkbox" name="is_active" value="1" {{ 'checked' if r.get('is_active', 1)|int }}><input type="hidden" name="is_active" value="0"><span><strong>Active</strong><small class="muted">Inactive resources are hidden from seekers and recommendations.</small></span></label>
+  {% if editing %}<p class="small muted">Link: {{ r.get('link_status') }}{% if r.get('link_checked_at') %} (checked {{ r.get('link_checked_at')[:16] }}){% endif %}. Changing the URL resets the check.</p>{% endif %}
+  <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading="Saving...">{{ 'Save changes' if editing else 'Add resource' }}</button><a class="btn btn-outline" href="{{ url_for('admin_tools.resources') }}">Cancel</a></div>
+</form>
+{% endblock %}

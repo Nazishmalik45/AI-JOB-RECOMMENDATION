@@ -1,0 +1,83 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}Recruiter Dashboard - JobNexa AI{% endblock %}
+{% block rcontent %}
+<div class="rec-hero">
+  <div class="rec-hero-text">
+    <p class="eyebrow">Recruiter dashboard</p>
+    <h1 data-greet="{{ g.user['name'].split(' ')[0] }}">Welcome back, {{ g.user['name'] }}</h1>
+    <p>{% if stats['pending'] %}{{ stats['pending'] }} job{{ 's' if stats['pending'] != 1 }} waiting for admin review. {% endif %}
+       {% if stats['interviews'] %}{{ stats['interviews'] }} candidate{{ 's' if stats['interviews'] != 1 }} at interview stage.{% else %}Find the right people with AI skill-fit ranking.{% endif %}</p>
+    <div class="hero-actions">
+      <a class="btn btn-accent" href="{{ url_for('recruiter.new_job') }}">➕ Post New Job</a>
+      <a class="btn btn-ghost" href="{{ url_for('recruiter.manage_jobs') }}">View All Jobs</a>
+      <a class="btn btn-ghost" href="{{ url_for('recruiter.all_applicants') }}">View Applicants</a>
+      <a class="btn btn-ghost" href="{{ url_for('recruiter.profile') }}">Edit Company Profile</a>
+    </div>
+  </div>
+  <img class="rec-hero-art" src="{{ url_for('static', filename='img/illus-recruiter.svg') }}" alt="Illustration of a recruiter reviewing candidate profiles">
+</div>
+
+<div class="grid stats rec-stats">
+  <a class="card stat stat-link" href="{{ url_for('recruiter.manage_jobs') }}"><span class="stat-ic">📋</span><span class="stat-n">{{ stats['total'] }}</span><p>Total Jobs Posted</p></a>
+  <a class="card stat stat-link" href="{{ url_for('recruiter.manage_jobs', status='published') }}"><span class="stat-ic">🟢</span><span class="stat-n">{{ stats['active'] }}</span><p>Active Jobs</p></a>
+  <a class="card stat stat-link" href="{{ url_for('recruiter.manage_jobs', status='closed') }}"><span class="stat-ic">🔒</span><span class="stat-n">{{ stats['closed'] }}</span><p>Closed Jobs</p></a>
+  <a class="card stat stat-link" href="{{ url_for('recruiter.all_applicants') }}"><span class="stat-ic">👥</span><span class="stat-n">{{ stats['applicants'] }}</span><p>Total Applicants</p></a>
+  <a class="card stat stat-link" href="{{ url_for('recruiter.shortlisted') }}"><span class="stat-ic">⭐</span><span class="stat-n">{{ stats['shortlisted'] }}</span><p>Shortlisted Applicants</p></a>
+</div>
+
+<div class="rec-grid">
+  <div class="card company-summary">
+    <div class="row-between"><h3>Company profile</h3><a class="small" href="{{ url_for('recruiter.profile') }}">Edit</a></div>
+    <div class="cs-head">
+      {% if company.get('logo_file') %}<img class="co-logo" src="{{ url_for('public.company_logo', company_id=g.user['id']) }}?v={{ company['logo_file'] }}" alt="{{ company.get('company_name') }} logo">
+      {% else %}<span class="co-logo co-initial">{{ (company.get('company_name') or 'C')[:1]|upper }}</span>{% endif %}
+      <div><strong>{{ company.get('company_name') or 'Add your company name' }}</strong>
+        <p class="muted small">{{ company.get('industry') or 'Industry not set' }}{% if company.get('company_size') %} &middot; {{ company['company_size'] }}{% endif %}</p>
+        <p class="muted small">{{ company.get('location') or 'Location not set' }}{% if company.get('website') %} &middot; <a href="{{ company['website'] }}" target="_blank" rel="noopener">website</a>{% endif %}</p></div>
+    </div>
+    <div class="bar" title="Profile {{ company_pct }}% complete"><div class="fill" style="width: {{ company_pct }}%"></div></div>
+    <p class="small muted">Profile {{ company_pct }}% complete{% if company_pct < 100 %} &middot; <a href="{{ url_for('recruiter.profile') }}">finish it</a> so seekers trust your jobs{% endif %}.</p>
+    {% if company.get('company_name') %}<a class="btn btn-outline btn-sm" href="{{ url_for('public.company', company_id=g.user['id']) }}">👁 Preview public profile</a>{% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Hiring pipeline</h3>
+    {% set top = (pipeline|map(attribute=1)|max) or 1 %}
+    {% for status, n in pipeline %}
+    <a class="bar-row bar-link" href="{{ url_for('recruiter.all_applicants', status=status) }}"><span>{{ status }}</span><div class="bar"><div class="fill pipe-{{ status|lower|replace(' ', '-') }}" style="width: {{ (100 * n / top)|round }}%"></div></div><b>{{ n }}</b></a>
+    {% endfor %}
+    {% if stats['drafts'] or stats['pending'] %}<p class="small muted mt">{{ stats['drafts'] }} draft(s) &middot; {{ stats['pending'] }} pending review</p>{% endif %}
+  </div>
+</div>
+
+<div class="rec-grid">
+  <div class="card">
+    <div class="row-between"><h3>Recent applications</h3><a class="small" href="{{ url_for('recruiter.all_applicants') }}">All &rarr;</a></div>
+    {% for p in recent_apps %}
+    <div class="list-line row-between">
+      <span class="ra-who">{% if p['picture'] %}<img class="ra-photo" src="{{ url_for('recruiter.applicant_picture', application_id=p['application_id']) }}" alt="">{% else %}<span class="ra-photo ap-initial">{{ p['name'][:1]|upper }}</span>{% endif %}
+        <span><b>{{ p['name'] }}</b><br><small class="muted">{{ p['job_title'] }} &middot; {{ p['applied_at'][:10] }}</small></span></span>
+      <span><span class="badge badge-{{ p['status']|lower|replace(' ', '-') }}">{{ p['status'] }}</span> <b class="fit">{{ '%g'|format(p['match']) }}%</b></span>
+    </div>
+    {% else %}
+    <div class="empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><p class="muted">No applications yet. Post a job to start receiving candidates.</p></div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h3>Recent job activity</h3>
+    {% if activity %}
+    <ul class="timeline">{% for a in activity %}<li><span class="tl-dot tl-{{ a['action'] }}"></span><b>{{ a['action']|capitalize }}</b> {{ a['detail'] }} <span class="muted small">&middot; {{ a['created_at'][:16] }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted">Your job posts, edits, approvals and closures will appear here.</p>{% endif %}
+  </div>
+</div>
+
+{% if jobs %}
+<div class="card">
+  <div class="row-between"><h3>Latest jobs</h3><a class="small" href="{{ url_for('recruiter.manage_jobs') }}">Manage Jobs &rarr;</a></div>
+  {% for j in jobs %}
+  <div class="list-line row-between"><a href="{{ url_for('recruiter.preview_job', job_id=j['id']) }}">{{ j['title'] }} <small class="muted">{{ j['location'] }}</small></a>
+    <span><span class="status-pill st-{{ j['status'] }}">{{ {'draft': 'Draft', 'pending_review': 'Pending Review', 'changes_requested': 'Changes Requested', 'published': 'Active', 'closed': 'Closed'}[j['status']] }}</span> <small class="muted">{{ j['applicants'] }} applicant{{ 's' if j['applicants'] != 1 }}</small></span></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

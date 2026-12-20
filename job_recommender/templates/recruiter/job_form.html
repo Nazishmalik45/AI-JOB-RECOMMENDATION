@@ -1,0 +1,136 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}{{ 'Edit Job' if editing else 'Post a Job' }} - JobNexa AI{% endblock %}
+{% block rcontent %}
+<div class="row-between page-title">
+  <div><h1>{{ 'Edit job' if editing else 'Post a Job' }}</h1>
+    <p class="muted">{{ 'Fill in the details, add the skills you need, preview, then ' ~ ('submit it for admin review.' if approval else 'publish it.') }}</p></div>
+  {% if editing %}<a class="btn btn-outline" href="{{ url_for('recruiter.preview_job', job_id=job_id) }}">👁 Preview</a>{% endif %}
+</div>
+{% include "recruiter/_workflow.html" %}
+{% if job.get('review_note') and status == 'changes_requested' %}
+<div class="card review-note"><strong>Admin feedback:</strong> {{ job['review_note'] }}</div>
+{% endif %}
+{% if problems and editing %}
+<div class="card checklist-card"><strong>Before you can submit:</strong>
+  <ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<div class="job-form-layout">
+<form class="form" method="post" data-dirty-guard data-job-preview="#job-preview" data-icons='{{ category_icons|tojson }}'
+      action="{{ url_for('recruiter.edit_job', job_id=job_id) if editing else url_for('recruiter.new_job') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="card form-section">
+    <h2><span class="sec-n">A</span> Job information</h2>
+    <label for="title">Job title</label>
+    <input id="title" name="title" required minlength="3" maxlength="100" placeholder="e.g. Junior Python Developer" value="{{ job.get('title', '') }}">
+    <div class="row">
+      <div><label for="company">Company name</label><input id="company" name="company" maxlength="80" value="{{ job.get('company', '') }}"></div>
+      <div><label for="category">Job category</label>
+        <select id="category" name="category" required>
+          {% for c in all_categories %}<option value="{{ c }}" {{ 'selected' if job.get('category') == c }}>{{ category_icons.get(c, '') }} {{ c }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <label for="description">Job description</label>
+    <textarea id="description" name="description" rows="6" maxlength="4000" data-counter placeholder="Responsibilities, team, what success looks like... (at least 30 characters to publish)">{{ job.get('description', '') }}</textarea>
+    <div class="row">
+      <div><label for="location">Job location</label><input id="location" name="location" maxlength="80" placeholder="e.g. Lahore" value="{{ job.get('location', '') }}"></div>
+      <div><label for="work_mode">Remote / On-site / Hybrid</label>
+        <select id="work_mode" name="work_mode">{% for m in ['Remote', 'On-site', 'Hybrid'] %}<option {{ 'selected' if job.get('work_mode', 'On-site') == m }}>{{ m }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="row">
+      <div><label for="job_type">Employment type</label>
+        <select id="job_type" name="job_type">{% for t in ['Full-Time', 'Part-Time', 'Internship'] %}<option {{ 'selected' if job.get('job_type', 'Full-Time') == t }}>{{ t }}</option>{% endfor %}</select></div>
+      <div><label for="industry">Industry <small>(optional)</small></label>
+        <input id="industry" name="industry" list="industry-list" maxlength="80" value="{{ job.get('industry', '') }}">
+        <datalist id="industry-list">{% for i in industries %}<option value="{{ i }}">{% endfor %}</datalist></div>
+    </div>
+    <div class="row">
+      <div><label for="salary_min">Salary range from <small>(PKR / month)</small></label>
+        <input id="salary_min" name="salary_min" type="number" min="0" step="1000" placeholder="e.g. 80000" value="{{ job.get('salary_min') or '' }}"></div>
+      <div><label for="salary_max">to</label>
+        <input id="salary_max" name="salary_max" type="number" min="0" step="1000" placeholder="e.g. 120000" value="{{ job.get('salary_max') or '' }}"></div>
+    </div>
+    <div class="row">
+      <div><label for="experience_level">Experience level <small>(blank = from years)</small></label>
+        <select id="experience_level" name="experience_level"><option value="">Automatic</option>
+          {% for l in levels %}<option {{ 'selected' if job.get('experience_level') == l }}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="min_experience">Minimum experience (years)</label>
+        <input id="min_experience" name="min_experience" type="number" min="0" max="50" step="0.5" value="{{ job.get('min_experience', 0) }}"></div>
+    </div>
+    <div class="row">
+      <div><label for="min_education">Education requirement</label>
+        <select id="min_education" name="min_education">
+          {% for k, v in education_levels.items() %}<option value="{{ k }}" {{ 'selected' if (job.get('min_education', 2))|string == k|string }}>{{ v }}</option>{% endfor %}
+        </select></div>
+      <div><label for="application_deadline">Application deadline <small>(optional)</small></label>
+        <input id="application_deadline" name="application_deadline" type="date" value="{{ job.get('application_deadline', '') }}"></div>
+    </div>
+    <label for="vacancies">Number of vacancies</label>
+    <input id="vacancies" name="vacancies" type="number" min="1" max="1000" class="input-sm" value="{{ job.get('vacancies') or 1 }}">
+  </div>
+
+  <div class="card form-section">
+    <h2><span class="sec-n">B</span> Required skills</h2>
+    <p class="small muted">Search the predefined skills or type your own. Set how important each one is, the level you need and, where it matters, the years of experience.</p>
+    <div class="skill-search">
+      <input type="search" id="skill-search" list="skill-list" placeholder="🔍 Search skills or type a custom one, then press Enter" aria-label="Add a skill" autocomplete="off">
+      <button type="button" class="btn btn-primary btn-sm" id="skill-add">Add skill</button>
+      <datalist id="skill-list">{% for s in vocabulary %}<option value="{{ s }}">{% endfor %}</datalist>
+    </div>
+    <div class="chips" id="job-chips" aria-label="Predefined skills">{% for s in vocabulary %}<button type="button" class="chip skill-add-chip" data-skill="{{ s }}" aria-pressed="false">{{ s }}</button>{% endfor %}</div>
+    <div class="table-wrap skill-table-wrap">
+      <table class="skill-table">
+        <thead><tr><th>Skill</th><th>Importance</th><th>Proficiency</th><th>Min. years</th><th><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody id="skill-rows">
+          {% for r in skill_rows %}
+          <tr>
+            <td><input name="skill_name" value="{{ r['name'] }}" list="skill-list" maxlength="40" aria-label="Skill name"></td>
+            <td><select name="skill_importance" aria-label="Importance">{% for i in importance %}<option {{ 'selected' if r['importance'] == i }}>{{ i }}</option>{% endfor %}</select></td>
+            <td><select name="skill_proficiency" aria-label="Proficiency">{% for p in proficiencies %}<option {{ 'selected' if r['proficiency'] == p }}>{{ p }}</option>{% endfor %}</select></td>
+            <td><input name="skill_years" type="number" min="0" max="30" step="0.5" value="{{ '%g'|format(r['min_years']) if r['min_years'] is not none and r['min_years'] != '' else '' }}" placeholder="-" aria-label="Minimum years"></td>
+            <td><button type="button" class="btn btn-xs btn-danger skill-remove" aria-label="Remove {{ r['name'] }}">✕</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted small empty-skills" id="skills-empty" {{ 'hidden' if skill_rows }}>No skills yet. Add at least one before submitting.</p>
+    </div>
+    <template id="skill-row-tpl"><tr>
+      <td><input name="skill_name" list="skill-list" maxlength="40" aria-label="Skill name"></td>
+      <td><select name="skill_importance" aria-label="Importance">{% for i in importance %}<option>{{ i }}</option>{% endfor %}</select></td>
+      <td><select name="skill_proficiency" aria-label="Proficiency">{% for p in proficiencies %}<option {{ 'selected' if p == 'Intermediate' }}>{{ p }}</option>{% endfor %}</select></td>
+      <td><input name="skill_years" type="number" min="0" max="30" step="0.5" placeholder="-" aria-label="Minimum years"></td>
+      <td><button type="button" class="btn btn-xs btn-danger skill-remove" aria-label="Remove skill">✕</button></td>
+    </tr></template>
+  </div>
+
+  <div class="card form-section sticky-actions">
+    <h2><span class="sec-n">C</span> Save or publish</h2>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="submit" name="action" value="draft" formnovalidate data-loading="Saving...">💾 Save as Draft</button>
+      <button class="btn btn-outline" type="submit" name="action" value="preview" formnovalidate data-loading="Opening...">👁 Preview Job</button>
+      {% if editing and status in ('published', 'closed', 'pending_review') %}
+      <button class="btn btn-primary" type="submit" name="action" value="submit" data-loading="Saving...">✔ Save Changes</button>
+      {% else %}
+      <button class="btn btn-primary" type="submit" name="action" value="submit" data-loading="Submitting...">🚀 {{ 'Submit for Review' if approval else 'Publish Job' }}</button>
+      {% endif %}
+    </div>
+    <p class="small muted">Drafts only need a title. Everything is checked before {{ 'submitting for review' if approval else 'publishing' }}.</p>
+  </div>
+</form>
+
+<aside class="preview-col">
+  <p class="small muted preview-label">Live preview &middot; how seekers will see it</p>
+  <article class="card job-card preview-card" id="job-preview">
+    <div class="job-card-head"><div class="job-icon" data-p="icon">💼</div>
+      <div><h3 data-p="title">Job title</h3><p class="muted small"><span data-p="company">Company</span> &middot; <span data-p="location">Location</span></p></div></div>
+    <p class="salary" data-p="salary"></p>
+    <p class="clamp" data-p="description">Description appears here.</p>
+    <div class="tags"><span class="tag" data-p="category"></span><span class="tag tag-gray" data-p="work_mode"></span><span class="tag tag-gray" data-p="job_type"></span><span class="tag tag-gray" data-p="vacancies"></span></div>
+    <div class="tags" data-p="skills"></div>
+  </article>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/recruiter.js') }}"></script>{% endblock %}

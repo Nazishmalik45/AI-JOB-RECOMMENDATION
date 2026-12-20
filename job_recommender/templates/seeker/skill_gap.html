@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% from "partials/ai_panel.html" import ai_panel with context %}
+{% block title %}Skill Gap Analysis - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'skill_gap' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <div class="row-between">
+    <div>
+      <h1>Skill Gap Analysis</h1>
+      <p class="muted">Compare your profile skills and proficiency against any job to see matched skills, missing skills, priorities, and a step-by-step learning plan.</p>
+    </div>
+    {% if analysis %}
+    <div class="actions">
+      <form method="post" action="{{ url_for('seeker_tools.generate_skill_gap') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="job_id" value="{{ analysis.job.id }}">
+        <button class="btn btn-primary btn-sm" type="submit" data-loading="Analyzing...">Generate New Analysis</button>
+      </form>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('seeker_tools.download_skill_gap_report', job_id=analysis.job.id) }}">Download Report</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ================= A. Job Selection ================= #}
+  <div class="card">
+    <h2 class="form-title">Select a job to analyze</h2>
+    <form class="sg-search" method="get" action="{{ url_for('seeker_tools.skill_gap') }}">
+      {% if selected_id %}<input type="hidden" name="job_id" value="{{ selected_id }}">{% endif %}
+      <label class="sr-only" for="sg-q">Search job title</label>
+      <input id="sg-q" name="q" type="search" value="{{ q }}" placeholder="Search job title, skill or company...">
+      <button class="btn btn-outline btn-sm" type="submit">Search Jobs</button>
+      {% if q %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker_tools.skill_gap', job_id=selected_id) if selected_id else url_for('seeker_tools.skill_gap') }}">Clear</a>{% endif %}
+    </form>
+
+    <div class="sg-pickers">
+      <form method="get" action="{{ url_for('seeker_tools.skill_gap') }}">
+        <label for="pick-rec">From recommended jobs</label>
+        <div class="picker-row">
+          <select id="pick-rec" name="job_id" {% if not recommended %}disabled{% endif %}>
+            {% for j in recommended %}
+              <option value="{{ j['id'] }}" {{ 'selected' if j['id'] == selected_id }}>{{ j['title'] }} ({{ '%g'|format(j['match_percent']) }}%)</option>
+            {% else %}<option>Run recommendations first</option>{% endfor %}
+          </select>
+          <button class="btn btn-outline btn-sm" type="submit" {% if not recommended %}disabled{% endif %}>Analyze</button>
+        </div>
+      </form>
+
+      <form method="get" action="{{ url_for('seeker_tools.skill_gap') }}">
+        <label for="pick-saved">From saved jobs</label>
+        <div class="picker-row">
+          <select id="pick-saved" name="job_id" {% if not saved_jobs %}disabled{% endif %}>
+            {% for j in saved_jobs %}
+              <option value="{{ j['id'] }}" {{ 'selected' if j['id'] == selected_id }}>{{ j['title'] }}{% if j['match_percent'] is not none %} ({{ '%g'|format(j['match_percent']) }}%){% endif %}</option>
+            {% else %}<option>No saved jobs yet</option>{% endfor %}
+          </select>
+          <button class="btn btn-outline btn-sm" type="submit" {% if not saved_jobs %}disabled{% endif %}>Analyze</button>
+        </div>
+      </form>
+
+      <form method="get" action="{{ url_for('seeker_tools.skill_gap') }}">
+        <label for="pick-all">From job database{% if q %} (search results){% endif %}</label>
+        <div class="picker-row">
+          <select id="pick-all" name="job_id" {% if not all_jobs %}disabled{% endif %}>
+            {% for j in all_jobs %}
+              <option value="{{ j['id'] }}" {{ 'selected' if j['id'] == selected_id }}>{{ j['title'] }} — {{ j['company'] or j['category'] }}</option>
+            {% else %}<option>No matching jobs found</option>{% endfor %}
+          </select>
+          <button class="btn btn-outline btn-sm" type="submit" {% if not all_jobs %}disabled{% endif %}>Analyze</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if analysis %}
+  {% set job = analysis.job %}
+  {# ================= D. Visualization & Summary ================= #}
+  <div class="card">
+    <div class="job-head">
+      <div>
+        <h2>{{ job['title'] }}</h2>
+        <p class="muted small">{{ job['company'] or 'Company' }} &middot; {{ job['location'] or 'Location not specified' }} &middot; {{ job['category'] }} &middot; {{ job['work_mode'] }} &middot; {{ job['job_type'] }}</p>
+      </div>
+      <div class="match big">{{ '%g'|format(analysis.compatibility_percent) }}%<small>skill compatibility</small></div>
+    </div>
+
+    {{ ai_panel(url_for('account.ai_learning_plan', job_id=job.id), 'AI learning plan', 'Make my 4-week plan',
+                'Gemini turns your missing skills into a week-by-week plan with small projects.',
+                'Only skills and levels are shared with Gemini.') }}
+    <div class="grid grid-4 stats">
+      <div class="card stat"><span class="stat-n">{{ analysis.total_required }}</span><p>Total required skills</p></div>
+      <div class="card stat"><span class="stat-n ok-num">{{ analysis.matched_count }}</span><p>Matched skills</p></div>
+      <div class="card stat"><span class="stat-n miss-num">{{ analysis.missing_count }}</span><p>Missing skills</p></div>
+      <div class="card stat"><span class="stat-n">{{ '%g'|format(analysis.overall_match_percent) }}%</span><p>Overall AI match</p></div>
+    </div>
+
+    <div class="sg-chart-grid">
+      <div>
+        <div class="row-between small"><strong>Proficiency-weighted compatibility</strong><span>{{ '%g'|format(analysis.compatibility_percent) }}%</span></div>
+        <div class="bar sg-bar" role="progressbar" aria-valuenow="{{ analysis.compatibility_percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="fill" style="width: {{ analysis.compatibility_percent }}%"></div>
+        </div>
+        <div class="row-between small"><strong>Exact skill coverage ({{ analysis.matched_count }} / {{ analysis.total_required }})</strong><span>{{ '%g'|format(analysis.raw_coverage_percent) }}%</span></div>
+        <div class="bar sg-bar" role="progressbar" aria-valuenow="{{ analysis.raw_coverage_percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="fill fill-ok" style="width: {{ analysis.raw_coverage_percent }}%"></div>
+        </div>
+        <div class="row-between small"><strong>Improvement plan progress ({{ analysis.plan_completed }} / {{ analysis.missing_count }})</strong><span>{{ analysis.plan_progress_pct }}%</span></div>
+        <div class="bar sg-bar" role="progressbar" aria-valuenow="{{ analysis.plan_progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="fill fill-sky" style="width: {{ analysis.plan_progress_pct }}%"></div>
+        </div>
+      </div>
+      <div class="sg-donut-wrap">
+        {% set c = 2 * 3.14159 * 42 %}
+        {% set filled = c * (analysis.compatibility_percent / 100.0) %}
+        <svg viewBox="0 0 110 110" class="sg-donut" role="img" aria-label="{{ analysis.compatibility_percent }} percent skill compatibility">
+          <circle cx="55" cy="55" r="42" fill="none" stroke="#e5eef6" stroke-width="12"/>
+          <circle cx="55" cy="55" r="42" fill="none" stroke="#2563eb" stroke-width="12"
+                  stroke-dasharray="{{ '%.1f'|format(filled) }} {{ '%.1f'|format(c) }}"
+                  stroke-linecap="round" transform="rotate(-90 55 55)"/>
+          <text x="55" y="54" text-anchor="middle" font-size="18" font-weight="800" fill="#0f2a4a">{{ '%g'|format(analysis.compatibility_percent) }}%</text>
+          <text x="55" y="70" text-anchor="middle" font-size="9" fill="#5d6f82">skill fit</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('seeker_tools.resources', job_id=job['id']) }}">View Learning Resources</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('seeker.analyze_match', job_id=job['id']) }}">Full 10-Factor Match</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('public.job_detail', job_id=job['id']) }}">View Job Details</a>
+    </div>
+  </div>
+
+  {# ================= B & C. Skills Comparison & Categories ================= #}
+  <div class="grid grid-3 sg-cats">
+    <div class="card">
+      <h3>Matched Skills <span class="count">{{ analysis.matched_count }}</span></h3>
+      <p class="muted small">Skills in both your profile and the job requirements.</p>
+      {% if analysis.matched_skills %}
+      <ul class="plain">
+        {% for m in analysis.matched_skills %}
+        <li class="sg-skill-row">
+          <span class="pill {{ 'weak' if m.weak else 'ok' }}">{{ m.name }}</span>
+          <span class="small muted">{{ m.proficiency }}{% if m.years is not none %} &middot; {{ '%g'|format(m.years) }} yr{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">None matched yet. Add skills on your profile to improve this score.</p>{% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Missing Skills <span class="count count-miss">{{ analysis.missing_count }}</span></h3>
+      <p class="muted small">Required by the job but not found in your profile.</p>
+      {% if analysis.missing_skills %}
+      <ul class="plain">
+        {% for m in analysis.missing_skills %}
+        <li class="sg-skill-row">
+          <span><span class="pill miss">{{ m.name }}</span> <span class="prio prio-{{ m.priority_key }}">{{ m.priority }}</span></span>
+          <a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile', add='skills', name=m.name, category=m.category) }}#form-skills">Add Skill</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="ok-text">You cover every required skill for this role!</p>{% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Additional Skills <span class="count">{{ analysis.additional_count }}</span></h3>
+      <p class="muted small">Skills on your profile that are not required for this job.</p>
+      {% if analysis.additional_skills %}
+      <div class="tags">
+        {% for s in analysis.additional_skills %}
+          <span class="pill">{{ s.name }} <small>({{ s.proficiency }})</small></span>
+        {% endfor %}
+      </div>
+      {% else %}<p class="empty">No extra skills listed outside this job's requirements.</p>{% endif %}
+    </div>
+  </div>
+
+  {# ================= E. Priority Skill List & F. Improvement Plan ================= #}
+  <div class="card" id="improvement-plan">
+    <div class="row-between">
+      <div>
+        <h2>Skill Improvement Plan</h2>
+        <p class="muted small">Ordered by learning priority (High &rarr; Medium &rarr; Low) based on each skill's role in the job title, category, and demand across open jobs.</p>
+      </div>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('seeker_tools.resources', job_id=job['id']) }}">Browse All Suggested Resources</a>
+    </div>
+
+    {% if analysis.missing_skills %}
+    <div class="table-wrap"><table class="sg-plan-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Missing Skill</th>
+          <th>Priority</th>
+          <th>Why It Is Required</th>
+          <th>Recommended Topic &amp; Resource</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in analysis.missing_skills %}
+        <tr>
+          <td><strong>{{ item.sequence }}</strong></td>
+          <td><strong>{{ item.name }}</strong></td>
+          <td><span class="prio prio-{{ item.priority_key }}">{{ item.priority }}</span></td>
+          <td class="small">{{ item.why }}</td>
+          <td class="small">
+            <div><strong>{{ item.topic }}</strong></div>
+            {% if item.resource %}
+              <a href="{{ item.resource.url }}" target="_blank" rel="noopener noreferrer">{{ item.resource.title }}</a>
+              <span class="muted">({{ item.resource.platform }}{% if item.resource.price_status != 'Unknown' %}, {{ item.resource.price_status }}{% endif %})</span>
+            {% else %}
+              <span class="muted">No listed resource yet</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('seeker_tools.update_skill_progress') }}" class="inline-form" data-ajax>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="job_id" value="{{ job['id'] }}">
+              <input type="hidden" name="skill" value="{{ item.name }}">
+              <label class="sr-only" for="st-{{ loop.index }}">Completion status for {{ item.name }}</label>
+              <select id="st-{{ loop.index }}" name="status">
+                {% for st in plan_statuses %}<option value="{{ st }}" {{ 'selected' if item.status == st }}>{{ st }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-outline btn-xs" type="submit">Save</button>
+            </form>
+          </td>
+          <td class="row-actions">
+            <a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile', add='skills', name=item.name, category=item.category) }}#form-skills">Add to Profile</a>
+            <a class="btn btn-outline btn-xs" href="{{ url_for('seeker_tools.resources', skill=item.name) }}">Resources</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+      <p class="ok-text">No missing skills! Consider leveling up any Beginner skills on your profile to reach 100% proficiency compatibility.</p>
+    {% endif %}
+  </div>
+  {% else %}
+    <div class="card"><p class="empty">No active jobs are currently available in the database to analyze.</p></div>
+  {% endif %}
+</div></section>
+{% endblock %}

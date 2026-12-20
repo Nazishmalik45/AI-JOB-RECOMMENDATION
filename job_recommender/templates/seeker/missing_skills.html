@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Missing skills: {{ r['title'] }} - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'recs' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container narrow-lg">
+  <p class="small"><a href="{{ url_for('seeker.recommendations') }}">&larr; Back to recommendations</a></p>
+  <h1>Skills for {{ r['title'] }}</h1>
+  <p class="muted">{{ r['company'] }} &middot; current match <strong>{{ '%g'|format(r['match_percent']) }}%</strong>.
+    {% if r['missing_skills'] %}You are missing {{ r['missing_skills']|length }} of {{ required|length }} required skills.{% elif r['weak_skills'] %}You have every skill, but some are at Beginner level.{% else %}You already have every required skill.{% endif %}</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Required skill</th><th>Status</th><th>Learn it</th><th></th></tr></thead>
+    <tbody>{% for s in required %}
+      <tr><td><strong>{{ s.name }}</strong></td>
+        <td>{% if s.status == 'have' %}<span class="pill ok">You have it</span>{% elif s.status == 'weak' %}<span class="pill weak">Beginner, level up</span>{% else %}<span class="pill miss">Missing</span>{% endif %}</td>
+        <td class="small">{% for c in resources.get(s.name, []) %}<a href="{{ c['url'] }}" target="_blank" rel="noopener">{{ c['title'] }}</a> ({{ c['provider'] }})<br>{% else %}{{ '' if s.status == 'have' else 'No course listed yet' }}{% endfor %}</td>
+        <td class="row-actions">{% if s.status == 'missing' %}<a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile', add='skills', name=s.name, category=s.category) }}#form-skills">Add to profile</a>
+          {% elif s.status == 'weak' %}<a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile') }}#skills">Update level</a>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">After adding skills, press <strong>Refresh Recommendations</strong> to see your new match percentages.</p>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('seeker_tools.skill_gap', job_id=r['job_id']) }}">Open Full Skill Gap Analysis</a>
+    <a class="btn btn-outline" href="{{ url_for('seeker.analyze_match', job_id=r['job_id']) }}">Analyze My Match</a>
+    <a class="btn btn-outline" href="{{ url_for('seeker.recommendations') }}">Back to recommendations</a></div>
+</div></section>
+{% endblock %}

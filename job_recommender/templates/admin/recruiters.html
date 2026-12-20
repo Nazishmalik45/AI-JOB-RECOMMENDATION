@@ -1,0 +1,33 @@
+{% extends "admin/layout.html" %}
+{% block title %}Approve Recruiters - JobNexa AI{% endblock %}
+{% block acontent %}
+<div class="page-title"><h1>Approve Recruiters</h1><p class="muted">Verify that companies are real. Verified recruiters get a ✔ badge and, if you turn it on in Settings, can publish jobs without review.</p></div>
+<div class="tabs">{% for k, label in [('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('all', 'All')] %}<a class="tab {{ 'active' if status == k }}" href="{{ url_for('admin.recruiters', status=k) }}">{{ label }} <span>{{ counts.values()|sum if k == 'all' else counts.get(k, 0) }}</span></a>{% endfor %}</div>
+{% for r in recruiters %}
+<article class="card review-card">
+  <div class="row-between">
+    <div class="cs-head">{% if r['logo_file'] %}<img class="co-logo" src="{{ url_for('public.company_logo', company_id=r['id']) }}" alt="">{% else %}<span class="co-logo co-initial">{{ (r['company_name'] or r['name'])[:1]|upper }}</span>{% endif %}
+      <div><h3>{{ r['company_name'] or 'No company name yet' }}</h3><p class="muted small">{{ r['name'] }} &middot; {{ r['email'] }} &middot; joined {{ r['created_at'][:10] }} &middot; {{ r['jobs'] }} job{{ 's' if r['jobs'] != 1 }}</p></div></div>
+    <span class="status-pill st-{{ {'pending': 'pending_review', 'approved': 'published', 'rejected': 'closed'}[r['verification_status']] }}">{{ r['verification_status']|capitalize }}</span>
+  </div>
+  <dl class="kv kv-grid">
+    <div><dt>Company e-mail</dt><dd>{{ r['company_email'] or '-' }}</dd></div><div><dt>Industry</dt><dd>{{ r['industry'] or '-' }}</dd></div>
+    <div><dt>Website</dt><dd>{% if r['website'] %}<a href="{{ r['website'] }}" target="_blank" rel="noopener noreferrer">{{ r['website'] }}</a>{% else %}-{% endif %}</dd></div>
+    <div><dt>Size / location</dt><dd>{{ r['company_size'] or '-' }} &middot; {{ r['location'] or '-' }}</dd></div>
+    <div><dt>Designation</dt><dd>{{ r['designation'] or '-' }}</dd></div><div><dt>Phone</dt><dd>{{ r['phone'] or '-' }}</dd></div>
+  </dl>
+  {% if r['about'] %}<p class="small">{{ r['about'] }}</p>{% endif %}
+  {% if r['verification_note'] %}<p class="small warn-text">Note: {{ r['verification_note'] }}</p>{% endif %}
+  <div class="review-actions">
+    {% if r['verification_status'] != 'approved' %}
+    <form method="post" action="{{ url_for('admin.verify_recruiter', user_id=r['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ status }}"><input type="hidden" name="decision" value="approved"><button class="btn btn-primary">✓ Approve recruiter</button></form>
+    {% endif %}
+    {% if r['verification_status'] != 'rejected' %}
+    <form method="post" action="{{ url_for('admin.verify_recruiter', user_id=r['id']) }}" class="return-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ status }}"><input type="hidden" name="decision" value="rejected">
+      <input name="note" required minlength="5" maxlength="300" placeholder="Why can't this company be verified?" aria-label="Reason"><button class="btn btn-outline">✕ Reject</button></form>
+    {% endif %}
+    <a class="btn btn-outline" href="{{ url_for('admin.view_user', user_id=r['id']) }}">View account</a>
+  </div>
+</article>
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No {{ status if status != 'all' else '' }} recruiters</h3><p class="muted">New recruiters appear here after they register.</p></div>{% endfor %}
+{% endblock %}

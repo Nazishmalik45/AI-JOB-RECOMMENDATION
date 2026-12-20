@@ -1,0 +1,11 @@
+{# Publishing workflow stepper. Needs `status` (draft, pending_review, changes_requested, published, closed). #}
+{% set order = {'draft': 2, 'changes_requested': 2, 'pending_review': 4, 'published': 6, 'closed': 6} %}
+{% set at = order.get(status or 'draft', 1) %}
+<ol class="workflow" aria-label="Publishing workflow">
+  {% for n, label in [(1, 'Enter job details'), (2, 'Add required skills'), (3, 'Preview job'), (4, 'Submit for review' if approval else 'Publish'), (5, 'Admin approval' if approval else 'Live'), (6, 'Published')] %}
+  {% if approval or n != 5 %}
+  <li class="{{ 'done' if n < at else ('now' if n == at else '') }}{{ ' warn' if status == 'changes_requested' and n == 2 }}"><span>{{ '✓' if n < at else n }}</span>{{ label }}</li>
+  {% endif %}
+  {% endfor %}
+</ol>
+{% if status == 'changes_requested' %}<p class="small warn-text">↩ An admin returned this job for changes. Edit it and submit again.</p>{% endif %}

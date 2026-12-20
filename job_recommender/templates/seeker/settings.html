@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Settings - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'settings' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <h1>Settings</h1>
+  <p class="muted">Your account, notifications and what recruiters can see.</p>
+  <div class="grid grid-2 settings-grid">
+    <form class="card form" method="post" id="email"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="email">
+      <h3>✉ Update email</h3>
+      <p class="small muted">Current: <b>{{ g.user['email'] }}</b></p>
+      <label for="em">New email</label><input id="em" name="email" type="email" required autocomplete="email">
+      <label for="emp">Current password</label><input id="emp" name="current_password" type="password" required autocomplete="current-password">
+      <button class="btn btn-primary" type="submit" data-loading="Saving...">Update email</button></form>
+
+    <form class="card form" method="post" id="password"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="password">
+      <h3>🔑 Change password</h3>
+      <label for="cp">Current password</label><input id="cp" name="current_password" type="password" required autocomplete="current-password">
+      <label for="np">New password <small>(8+ characters with letters and numbers)</small></label><input id="np" name="new_password" type="password" required minlength="8" autocomplete="new-password">
+      <label for="cf">Confirm new password</label><input id="cf" name="confirm" type="password" required autocomplete="new-password">
+      <button class="btn btn-primary" type="submit" data-loading="Saving...">Change password</button></form>
+
+    <form class="card form" method="post" id="notifications" data-ajax data-autosave><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="notifications">
+      <h3>🔔 Notification preferences</h3>
+      <div class="prefs-list">{% for key, (label, desc) in notif_types.items() %}
+        <label class="pref-row"><input type="checkbox" name="pref_{{ key }}" value="1" {{ 'checked' if prefs.get(key, True) }}><span><strong>{{ label }}</strong><small class="muted">{{ desc }}</small></span></label>{% endfor %}</div>
+      <button class="btn btn-outline btn-sm js-hidden" type="submit">Save</button><p class="small muted">Changes save automatically.</p></form>
+
+    <form class="card form" method="post" id="privacy"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="privacy">
+      <h3>👁 Profile visibility &amp; privacy</h3>
+      <p class="small muted">Only recruiters of jobs <b>you applied to</b> can open your profile. Your name, education and skills are always visible to them because the AI match uses them.</p>
+      <label class="pref-row"><input type="radio" name="profile_visibility" value="applied" {{ 'checked' if profile['profile_visibility'] != 'minimal' }}><span><strong>Full profile</strong><small class="muted">Recruiters see the sections you allow below.</small></span></label>
+      <label class="pref-row"><input type="radio" name="profile_visibility" value="minimal" {{ 'checked' if profile['profile_visibility'] == 'minimal' }}><span><strong>Minimal profile</strong><small class="muted">Recruiters only see your name, education level, skills and match score.</small></span></label>
+      <h4 class="mt">Share with recruiters</h4>
+      {% for key, label in share_fields.items() if key != 'share_resume' %}
+      <label class="pref-row"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if profile[key] }}><span><strong>{{ label }}</strong></span></label>{% endfor %}
+      <button class="btn btn-primary" type="submit" data-loading="Saving...">Save privacy settings</button></form>
+
+    <form class="card form" method="post" id="resume" data-ajax data-autosave><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="resume">
+      <h3>📄 Resume visibility</h3>
+      <p class="small muted">{{ 'Your resume: ' ~ profile['resume_name'] if profile['resume_name'] else 'You have not uploaded a resume yet.' }} <a href="{{ url_for('seeker.profile') }}#resume">Manage resume</a></p>
+      <label class="pref-row"><input type="checkbox" name="share_resume" value="1" {{ 'checked' if profile['share_resume'] }}><span><strong>Let recruiters of jobs I apply to view and download my resume</strong></span></label>
+      <button class="btn btn-outline btn-sm js-hidden" type="submit">Save</button><p class="small muted">Changes save automatically.</p></form>
+
+    <form class="card form danger-zone" method="post" id="delete" data-confirm="Delete your JobNexa AI account and all your data permanently?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="delete">
+      <h3>🗑 Delete account</h3>
+      <p class="small">This permanently deletes your profile, resume, picture, applications, saved jobs and notifications. It cannot be undone.</p>
+      <label for="dp">Your password</label><input id="dp" name="current_password" type="password" required autocomplete="current-password">
+      <label for="dc">Type <b>DELETE</b> to confirm</label><input id="dc" name="confirm_text" required pattern="[Dd][Ee][Ll][Ee][Tt][Ee]" autocomplete="off">
+      <button class="btn btn-danger" type="submit">Delete my account</button></form>
+  </div>
+</div></section>
+{% endblock %}

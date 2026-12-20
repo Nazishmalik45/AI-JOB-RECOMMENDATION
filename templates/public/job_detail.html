@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ job['title'] }} - JobNexa AI{% endblock %}
+{% block content %}
+<section class="page-head" data-particles><div class="container">
+  <p class="small"><a class="light-link" href="{{ url_for('public.jobs') }}">&larr; All jobs</a></p>
+  <h1>{{ job['title'] }}</h1>
+  <p class="lead">{{ job['company'] or 'Company' }} &middot; {{ job['location'] or 'Location not specified' }}</p>
+  <div class="head-meta">
+    <span class="meta-pill">👁 {{ views }} view{{ '' if views == 1 else 's' }}</span>
+    <span class="meta-pill">📅 Posted {{ job['created_at'][:10] }}</span>
+    {% if job['vacancies'] and job['vacancies'] > 1 %}<span class="meta-pill">👥 {{ job['vacancies'] }} openings</span>{% endif %}
+    <button type="button" class="meta-pill meta-btn" data-copy="{{ request.url }}">🔗 Copy link</button>
+  </div>
+</div></section>
+<section class="section"><div class="container two-col">
+  <div class="card">
+    <span class="tag">{{ job['category'] }}</span>
+    <h3>About the role</h3>
+    <p>{{ job['description'] or 'No description provided.' }}</p>
+    <h3>Required skills</h3>
+    {% if g.user and g.user['role'] == 'seeker' %}<p class="small muted">Skills highlighted in green are already on your profile.</p>{% endif %}
+    {% if skill_rows %}
+    <div class="table-wrap"><table class="skill-view">
+      <thead><tr><th>Skill</th><th>Importance</th><th>Level</th><th>Min. years</th></tr></thead>
+      <tbody>{% for r in skill_rows %}<tr class="{{ 'have' if r['name'] in my_skills }}"><td><span class="pill {{ 'ok' if r['name'] in my_skills }}">{{ '✓ ' if r['name'] in my_skills }}{{ r['name'] }}</span></td>
+        <td><span class="imp imp-{{ r['importance']|lower }}">{{ r['importance'] }}</span></td><td>{{ r['proficiency'] }}</td><td>{{ '%g'|format(r['min_years']) if r['min_years'] is not none else '-' }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <div class="tags">{% for s in skills %}<span class="pill {{ 'ok' if s in my_skills }}">{{ '✓ ' if s in my_skills }}{{ s }}</span>{% endfor %}</div>
+    {% endif %}
+    <h3>Requirements</h3>
+    <ul>
+      <li>Education: {{ education_levels[job['min_education']] }} or above</li>
+      <li>Experience: {{ '%g'|format(job['min_experience']) }}+ year(s)</li>
+      <li>Work mode: {{ job['work_mode'] }} &middot; Type: {{ job['job_type'] }}</li>
+      {% if job['salary_max'] %}<li>Salary: PKR {{ '{:,}'.format(job['salary_min']) }} &ndash; {{ '{:,}'.format(job['salary_max']) }} per month</li>{% endif %}
+      {% if job['industry'] %}<li>Industry: {{ job['industry'] }}</li>{% endif %}
+      {% if job['application_deadline'] %}<li>Application deadline: {{ job['application_deadline'] }}</li>{% endif %}
+    </ul>
+  </div>
+  <aside>
+  {% if company %}
+  <div class="card company-mini">
+    <div class="cs-head">
+      {% if company['logo_file'] %}<img class="co-logo" src="{{ url_for('public.company_logo', company_id=company['user_id']) }}?v={{ company['logo_file'] }}" alt="{{ company['company_name'] }} logo">
+      {% else %}<span class="co-logo co-initial">{{ (company['company_name'] or job['company'] or 'C')[:1]|upper }}</span>{% endif %}
+      <div><strong>{{ company['company_name'] or job['company'] }}</strong><p class="muted small">{{ company['industry'] }}{% if company['company_size'] %} &middot; {{ company['company_size'] }}{% endif %}</p></div>
+    </div>
+    {% if company['about'] %}<p class="small clamp">{{ company['about'] }}</p>{% endif %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('public.company', company_id=company['user_id']) }}">View company &rarr;</a>
+  </div>
+  {% endif %}
+  <div class="card">
+    <h3>Interested?</h3>
+    {% if not g.user %}
+      <p>Log in as a job seeker to apply and see your personal match.</p>
+      <a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">Log in to apply</a>
+    {% elif g.user['role'] == 'seeker' %}
+      {% if applied %}
+        <p class="ok-text">✓ You have applied to this job.</p>
+        <a class="btn btn-outline" href="{{ url_for('seeker.applications') }}">My applications</a>
+      {% else %}
+        <form method="post" action="{{ url_for('seeker.apply', job_id=job['id']) }}" data-ajax data-confirm="Send your application (with your profile and resume) to {{ job['company'] or 'this employer' }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary" type="submit">Apply now</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('seeker.toggle_save', job_id=job['id']) }}" class="mt" data-ajax>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.path }}">
+        <button class="btn btn-outline {{ 'is-saved' if saved }}" type="submit">{{ '★ Saved (click to remove)' if saved else '☆ Save Job' }}</button>
+      </form>
+      <p class="small mt"><a href="{{ url_for('seeker.analyze_match', job_id=job['id']) }}">Analyze my match</a> &middot; <a href="{{ url_for('seeker_tools.skill_gap', job_id=job['id']) }}">Skill gap analysis</a> &middot; <a href="{{ url_for('seeker.missing_skills', job_id=job['id']) }}">Find missing skills</a></p>
+    {% else %}
+      <p class="muted">Only job seeker accounts can apply.</p>
+    {% endif %}
+  </div>
+  </aside>
+</div></section>
+{% endblock %}

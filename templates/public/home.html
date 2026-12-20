@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- A. HERO -->
+<section class="hero-band" id="home" data-particles>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="container hero-grid">
+    <div>
+      <p class="eyebrow">Your Skills. Your Future. Your Perfect Job.</p>
+      <h1>Find the Right Job with AI-Powered Career Guidance</h1>
+      <p class="lead">JobNexa AI compares your education, skills, experience and interests with real job requirements, ranks the best matches with a match percentage and shows exactly which skills to learn next.</p>
+      <form class="search-bar" method="get" action="{{ url_for('public.jobs') }}" role="search">
+        <label class="sr-only" for="q">Job title, skill or career field</label>
+        <input id="q" name="q" type="search" placeholder="Job title, skill or career field" autocomplete="off">
+        <label class="sr-only" for="loc">Location</label>
+        <input id="loc" name="location" type="text" placeholder="Location (e.g. Islamabad)">
+        <button class="btn btn-accent" type="submit">Search Jobs</button>
+      </form>
+      <div class="hero-cta">
+        <a class="btn btn-light" href="{{ url_for('seeker.recommendations') }}">✨ Get AI Recommendations</a>
+        <span class="muted-light small">{{ total_jobs }} open positions across {{ categories|length }} career fields</span>
+      </div>
+    </div>
+    <div class="hero-art">{% include "partials/hero_art.html" %}</div>
+  </div>
+</section>
+
+<!-- C. HOW IT WORKS -->
+<section class="section" id="how-it-works">
+  <div class="container">
+    <h2 class="section-title">How It Works</h2>
+    <p class="section-sub">Four simple steps from sign-up to a skill-matched career plan.</p>
+    <ol class="steps">
+      <li class="card step"><span class="step-no">1</span><img class="step-ic" src="{{ url_for('static', filename='img/step-profile.svg') }}" alt="" width="64" height="64"><h3>Create your profile</h3><p>Sign up as a job seeker in under a minute.</p></li>
+      <li class="card step"><span class="step-no">2</span><img class="step-ic" src="{{ url_for('static', filename='img/step-skills.svg') }}" alt="" width="64" height="64"><h3>Add education, skills and experience</h3><p>Tell us what you know and which fields interest you.</p></li>
+      <li class="card step"><span class="step-no">3</span><img class="step-ic" src="{{ url_for('static', filename='img/step-ai.svg') }}" alt="" width="64" height="64"><h3>AI analyzes and matches jobs</h3><p>K-Nearest Neighbors finds the closest jobs and scores your fit.</p></li>
+      <li class="card step"><span class="step-no">4</span><img class="step-ic" src="{{ url_for('static', filename='img/step-grow.svg') }}" alt="" width="64" height="64"><h3>Explore and improve</h3><p>See missing skills and open recommended courses to close the gap.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- D. FEATURED CATEGORIES -->
+<section class="section section-alt" id="categories">
+  <div class="container">
+    <h2 class="section-title">Featured Job Categories</h2>
+    <p class="section-sub">Browse live openings by career field.</p>
+    <div class="grid grid-4">
+      {% for c in categories %}
+      <div class="card cat-card">
+        <div class="cat-icon" aria-hidden="true">{{ c.icon }}</div>
+        <h3>{{ c.name }}</h3>
+        <p class="muted">{{ c.count }} open job{{ '' if c.count == 1 else 's' }}</p>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('public.jobs', category=c.name) }}">Explore Jobs</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- E. BENEFITS -->
+<section class="section recruiter-band" id="for-recruiters" data-particles>
+  <div class="container split-band">
+    <img class="band-art" src="{{ url_for('static', filename='img/illus-recruiter.svg') }}" alt="Recruiter reviewing candidates ranked by AI skill fit">
+    <div>
+      <p class="eyebrow">For recruiters</p>
+      <h2>Post a job. Get candidates ranked by skill fit.</h2>
+      <p class="lead">Add the skills you need with importance and level, preview and submit. Every applicant gets a skill-fit score, so you can shortlist, schedule interviews and hire faster.</p>
+      <div class="hero-cta"><a class="btn btn-accent" href="{{ url_for('auth.register') }}">Create a recruiter account</a>
+        <a class="btn btn-ghost" href="{{ url_for('public.jobs') }}">See live jobs</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="benefits">
+  <div class="container">
+    <h2 class="section-title">Why JobNexa AI</h2>
+    <div class="grid grid-3">
+      <div class="card benefit"><h3>🎯 Personalized job recommendations</h3><p>Suggestions built from your own profile, not a generic list.</p></div>
+      <div class="card benefit"><h3>📈 AI match percentage</h3><p>See how closely you fit every recommended role.</p></div>
+      <div class="card benefit"><h3>🧩 Skill gap analysis</h3><p>Know exactly which required skills you are missing.</p></div>
+      <div class="card benefit"><h3>🎓 Career learning resources</h3><p>Courses and tutorials linked to each missing skill.</p></div>
+      <div class="card benefit"><h3>🔍 Easy job searching</h3><p>Search by title, skill, category or location in one place.</p></div>
+      <div class="card benefit"><h3>🧭 Career improvement guidance</h3><p>Plan your next step with clear, practical direction.</p></div>
+    </div>
+    {% if not g.user %}
+    <div class="cta-band">
+      <div><h3>Ready to find your match?</h3><p>Create a free account and complete your profile to unlock personalized recommendations.</p></div>
+      <a class="btn btn-accent" href="{{ url_for('auth.register') }}">Create your account</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

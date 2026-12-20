@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Application: {{ app['title'] }} - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'apps' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container narrow-lg">
+  <p class="small"><a href="{{ url_for('seeker.applications') }}">&larr; Back to My Applications</a></p>
+
+  <div class="card">
+    <div class="job-head">
+      <div>
+        <h1>{{ app['title'] }}</h1>
+        <p class="muted">{{ app['company'] or 'Company' }}{% if app['location'] %} &middot; {{ app['location'] }}{% endif %}{% if app['category'] %} &middot; {{ app['category'] }}{% endif %}</p>
+        <div class="tags">
+          <span class="badge badge-{{ app['status']|lower|replace(' ', '-') }}">{{ app['status'] }}</span>
+          <span class="tag tag-gray">{{ 'External Application' if source == 'external' else 'Platform Application' }}</span>
+        </div>
+      </div>
+      {% if app['match_percent'] is not none %}
+        <div class="match">{{ '%g'|format(app['match_percent']) }}%<small>match</small></div>
+      {% endif %}
+    </div>
+
+    <dl class="kv pref-list">
+      <div><dt>Application Date</dt><dd>{{ app['applied_at'][:10] }}</dd></div>
+      <div><dt>Current Status</dt><dd>{{ app['status'] }}</dd></div>
+      <div><dt>Resume Used</dt><dd>{{ app['resume_name'] or 'No resume attached' }}</dd></div>
+      <div><dt>Interview Date</dt><dd>{{ app['interview_date'] or 'Not scheduled yet' }}</dd></div>
+    </dl>
+
+    {% if interviews %}
+      <h3 class="mt">📅 Interviews</h3>
+      <div class="seeker-interviews">
+      {% for iv in interviews %}
+        <div class="iv-line iv-{{ iv['status']|lower }}">
+          <span class="sch-date"><b>{{ iv['scheduled_at'][8:10] }}</b><small>{{ iv['scheduled_at'][5:7] }}/{{ iv['scheduled_at'][:4] }}</small></span>
+          <div class="grow"><b>{{ iv['interview_type'] }} interview &middot; {{ iv['scheduled_at'][11:16] }}</b> <small class="muted">({{ iv['duration_min'] }} min)</small>
+            <span class="iv-status st-iv-{{ iv['status']|lower }}">{{ iv['status'] }}</span><br>
+            {% if iv['status'] != 'Cancelled' %}{% if iv['location'].startswith('http') %}<a href="{{ iv['location'] }}" target="_blank" rel="noopener noreferrer">Join meeting</a>{% else %}<span class="small">{{ iv['location'] }}</span>{% endif %}{% endif %}
+            {% if iv['message'] %}<p class="small muted">{{ iv['message'] }}</p>{% endif %}</div>
+        </div>
+      {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if app.get('description') %}
+      <h3 class="mt">Job Description</h3>
+      <p class="pre">{{ app['description'] }}</p>
+    {% endif %}
+    {% if source == 'external' and app.get('job_url') %}
+      <p class="small"><a href="{{ app['job_url'] }}" target="_blank" rel="noopener noreferrer">Open external job link &rarr;</a></p>
+    {% elif source == 'internal' and app.get('job_id') and app.get('is_active') %}
+      <p class="small"><a href="{{ url_for('public.job_detail', job_id=app['job_id']) }}">View job listing &rarr;</a></p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Tracking &amp; Interview Information</h2>
+    <p class="muted small">
+      {% if source == 'internal' %}
+        Hiring status updates come from the recruiter. You can record interview details, personal notes, or withdraw your application.
+      {% else %}
+        This is an external application you track manually. Update status, interview details, and personal notes whenever you hear back.
+      {% endif %}
+    </p>
+    <form class="form" method="post" action="{{ url_for('seeker_tools.update_application', source=source, app_id=app['app_id']) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row">
+        <div>
+          <label for="st">Application status</label>
+          {% if source == 'external' %}
+            <select id="st" name="status">
+              {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if app['status'] == s }}>{{ s }}</option>{% endfor %}
+            </select>
+          {% else %}
+            <select id="st" name="status">
+              <option value="{{ app['status'] }}" selected>{{ app['status'] }} (current)</option>
+              {% if app['status'] != 'Withdrawn' %}<option value="Withdrawn">Withdrawn</option>{% endif %}
+            </select>
+          {% endif %}
+        </div>
+        <div>
+          <label for="idate">Interview date <small>(optional)</small></label>
+          <input id="idate" name="interview_date" type="date" value="{{ app['interview_date'] or '' }}">
+        </div>
+      </div>
+      <label for="iinfo">Interview information <small>(time, format, contact, link)</small></label>
+      <textarea id="iinfo" name="interview_info" rows="2" maxlength="500">{{ app['interview_info'] or '' }}</textarea>
+      <label for="notes">Personal notes</label>
+      <textarea id="notes" name="notes" rows="4" maxlength="1500" placeholder="Preparation notes, recruiter feedback, follow-up reminders...">{{ app['notes'] or '' }}</textarea>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" type="submit">Save Updates</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Application History</h2>
+    {% if history %}
+    <ul class="timeline">
+      {% for h in history %}
+      <li>
+        <div class="row-between">
+          <span><span class="badge badge-{{ h['status']|lower|replace(' ', '-') }}">{{ h['status'] }}</span>
+            <small class="muted">by {{ h['changed_by'] }}</small></span>
+          <span class="muted small">{{ h['created_at'][:16] }}</span>
+        </div>
+        {% if h['note'] %}<p class="small muted">{{ h['note'] }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="empty">No history entries recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <form method="post" action="{{ url_for('seeker_tools.remove_application', source=source, app_id=app['app_id']) }}" data-confirm="Remove this application from your personal tracking list?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-danger btn-sm" type="submit">Remove from Tracking List</button>
+  </form>
+</div></section>
+{% endblock %}

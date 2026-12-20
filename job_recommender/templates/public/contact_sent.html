@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Message sent - JobNexa AI{% endblock %}
+{% block content %}
+<section class="section"><div class="container narrow center">
+  <div class="card sent-card">
+    <div class="sent-check" aria-hidden="true">✓</div>
+    <h1>Thank you! Your message was sent.</h1>
+    <p class="lead-dark">Reference number <b class="ref">{{ ref }}</b></p>
+    <p class="muted">{{ m['category'] }}{% if m['subject'] %} &middot; “{{ m['subject'] }}”{% endif %} &middot; {{ m['created_at'][:16] }}</p>
+    <p>We usually reply within 1–2 working days. Keep the reference number if you contact us again{% if g.user %}; you will also get a notification when the status changes{% endif %}.</p>
+    <p class="center-flex"><a class="btn btn-primary" href="{{ url_for('public.home') }}">Back to home</a><a class="btn btn-outline" href="{{ url_for('public.contact') }}">Send another message</a></p>
+  </div>
+</div></section>
+{% endblock %}

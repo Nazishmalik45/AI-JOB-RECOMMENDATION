@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Sign-ups paused - JobNexa AI{% endblock %}
+{% block content %}
+<section class="section error-page"><div class="container narrow center">
+  <div class="error-emoji" aria-hidden="true">⏸</div>
+  <h1>New sign-ups are paused</h1>
+  <p class="muted">The JobNexa AI team has temporarily paused new registrations. Existing members can still sign in.</p>
+  <p class="center-flex"><a class="btn btn-primary" href="{{ url_for('auth.login') }}">Sign in</a><a class="btn btn-outline" href="{{ url_for('public.contact', type='support') }}">Contact us</a></p>
+</div></section>
+{% endblock %}

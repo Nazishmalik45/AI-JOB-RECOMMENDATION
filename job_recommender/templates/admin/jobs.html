@@ -1,0 +1,43 @@
+{% extends "admin/layout.html" %}
+{% block title %}Manage Jobs - Admin - JobNexa AI{% endblock %}
+{% block acontent %}
+{% set here = request.full_path.rstrip('?') %}
+<div class="row-between page-title"><div><h1>Manage Jobs</h1><p class="muted">Every job on the platform. Approve, reject, remove misleading jobs and close expired ones.</p></div>
+  {% if expired %}<form method="post" action="{{ url_for('admin.close_all_expired') }}" data-confirm="Close all {{ expired }} jobs whose deadline has passed? Recruiters are notified."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline">🔒 Close {{ expired }} expired job{{ 's' if expired != 1 }}</button></form>{% endif %}</div>
+<div class="tabs">
+  <a class="tab {{ 'active' if not status and not flag }}" href="{{ url_for('admin.jobs') }}">All <span>{{ counts.values()|sum }}</span></a>
+  {% for k, label in labels.items() %}<a class="tab {{ 'active' if status == k }}" href="{{ url_for('admin.jobs', status=k) }}">{{ label }} <span>{{ counts.get(k, 0) }}</span></a>{% endfor %}
+  <a class="tab {{ 'active' if flag == 'reported' }}" href="{{ url_for('admin.jobs', flag='reported') }}">🚩 Reported <span>{{ reported }}</span></a>
+  <a class="tab {{ 'active' if flag == 'expired' }}" href="{{ url_for('admin.jobs', flag='expired') }}">⌛ Expired <span>{{ expired }}</span></a>
+</div>
+<form class="filters-panel inline-search" method="get">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}{% if flag %}<input type="hidden" name="flag" value="{{ flag }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Search title, company, recruiter or category" aria-label="Search jobs"></form>
+{% if jobs %}
+<div class="table-wrap"><table class="jobs-table" id="jobs-table">
+  <thead><tr><th>Job Title</th><th>Company</th><th>Recruiter</th><th>Category</th><th>Posting Date</th><th>Status</th><th class="th-actions">Actions</th></tr></thead>
+  <tbody>{% for j in jobs %}
+  {% set expired_row = j['status'] == 'published' and j['application_deadline'] and j['application_deadline'] < today %}
+  <tr>
+    <td data-label="Job"><a class="jt" href="{{ url_for('admin.view_job', job_id=j['id']) }}">{{ j['title'] }}</a>
+      {% if j['reports'] %}<span class="mini-tag flag" title="Open reports">🚩 {{ j['reports'] }}</span>{% endif %}
+      {% if expired_row %}<span class="mini-tag" title="Deadline {{ j['application_deadline'] }}">⌛ expired</span>{% endif %}
+      <small class="muted d-block">{{ j['applicants'] }} applicant{{ 's' if j['applicants'] != 1 }}</small></td>
+    <td data-label="Company">{{ j['company'] or j['company_name'] or '-' }}{% if j['verification_status'] == 'approved' %} <span title="Verified recruiter">✔</span>{% endif %}</td>
+    <td data-label="Recruiter">{% if j['posted_by'] %}<a href="{{ url_for('admin.view_user', user_id=j['posted_by']) }}">{{ j['poster'] }}</a>{% else %}<span class="muted">Imported</span>{% endif %}</td>
+    <td data-label="Category">{{ j['category'] }}</td>
+    <td data-label="Posted">{{ j['created_at'][:10] }}</td>
+    <td data-label="Status"><span class="status-pill st-{{ j['status'] }}">{{ labels[j['status']] }}</span></td>
+    <td data-label="Actions" class="row-actions">
+      <a class="btn btn-outline btn-xs" href="{{ url_for('admin.view_job', job_id=j['id']) }}">👁 View</a>
+      {% if j['status'] == 'pending_review' %}
+      <form method="post" class="inline" action="{{ url_for('admin.approve_job', job_id=j['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-primary btn-xs">✓ Approve</button></form>
+      <a class="btn btn-outline btn-xs" href="{{ url_for('admin.view_job', job_id=j['id']) }}#moderate">✕ Reject</a>
+      {% elif j['status'] in ('published', 'closed') %}
+      <form method="post" class="inline" action="{{ url_for('admin.toggle_job', job_id=j['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-xs">{{ 'Close' if j['status'] == 'published' else 'Reopen' }}</button></form>
+      {% endif %}
+      {% if j['reports'] %}<a class="btn btn-outline btn-xs" href="{{ url_for('admin.view_job', job_id=j['id']) }}#reports">🚩 Review</a>{% endif %}
+    </td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No jobs here</h3><p class="muted">Nothing matches this filter.</p></div>{% endif %}
+{% endblock %}

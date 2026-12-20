@@ -1,0 +1,118 @@
+{% extends "admin/layout.html" %}
+{% block title %}AI Recommendation Management - JobNexa AI{% endblock %}
+{% block acontent %}
+<div class="page-title"><h1>AI Recommendation Management</h1>
+  <p class="muted">Monitor and tune the matching engine. <b>{{ algorithm }}</b> &middot; configuration version <b>v{{ version }}</b>. Every change is recorded.</p></div>
+<div class="tabs" role="tablist">
+  {% for k, label in [('overview', '📊 Overview'), ('weights', '⚖️ Matching weights'), ('skills', '🧩 Skill database'), ('categories', '🗂 Job categories'), ('mapping', '📚 Resource mapping'), ('logs', '📜 Recommendation logs'), ('errors', '⚠️ Error logs'), ('feedback', '👍 Feedback'), ('changes', '🕓 Change log')] %}
+  <a class="tab {{ 'active' if tab == k }}" href="{{ url_for('admin_tools.ai', tab=k) }}">{{ label }}</a>{% endfor %}
+</div>
+
+{% if tab == 'overview' %}
+<div class="grid stats admin-stats">
+  <div class="card stat"><span class="stat-n">{{ stats[0] or 0 }}</span><p>Runs (30 days)</p></div>
+  <div class="card stat"><span class="stat-n">{{ stats[1] or 0 }}</span><p>Seekers served</p></div>
+  <div class="card stat"><span class="stat-n">{{ '%.0f'|format(stats[2] or 0) }}%</span><p>Avg best match</p></div>
+  <div class="card stat"><span class="stat-n">{{ '%.0f'|format(stats[4] or 0) }}</span><p>Avg time (ms)</p></div>
+  <div class="card stat {{ 'stat-alert' if err_total }}"><span class="stat-n">{{ err_total }}</span><p>Errors (30 days)</p></div>
+  <div class="card stat"><span class="stat-n">{{ (100 * fb[1] / fb[0])|round|int if fb[0] else '-' }}{{ '%' if fb[0] }}</span><p>Helpful feedback ({{ fb[0] }})</p></div>
+</div>
+<div class="rec-grid">
+  <div class="card viz-root"><h3>Recommendation runs, last 30 days</h3><div class="chart" data-chart='{{ chart|tojson }}'></div></div>
+  <div class="card"><h3>✨ Gemini AI assistant</h3>
+    <p><span class="status-pill {{ 'st-published' if gem_ok else 'st-pending_review' }}">{{ 'Connected' if gem_ok else 'Not active' }}</span> {{ gem_msg }}</p>
+    <dl class="kv"><div><dt>Model</dt><dd>{{ gem_model }}</dd></div><div><dt>API key</dt><dd>{{ 'Set in .env (hidden)' if gem_key else 'Missing' }}</dd></div>
+      <div><dt>Calls (30 days)</dt><dd>{{ ai_calls[0] or 0 }} ({{ ai_calls[1] or 0 }} from cache)</dd></div>
+      <div><dt>Failures</dt><dd>{{ ai_calls[2] or 0 }}</dd></div><div><dt>Avg response</dt><dd>{{ '%.0f'|format(ai_calls[3] or 0) }} ms</dd></div></dl>
+    <p class="small muted">Gemini writes career advice, learning plans, candidate summaries and report summaries. The match percentage itself always comes from JobNexa's own algorithm, so it is consistent and explainable. Prompts never include names or contact details.</p>
+    <div class="row-actions"><form method="post" action="{{ url_for('admin_tools.test_gemini') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm" {{ 'disabled' if not gem_key }} data-loading="Testing...">🔌 Test connection</button></form>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('admin.settings') }}#platform">Change model / turn off</a></div>
+  </div>
+</div>
+
+{% elif tab == 'weights' %}
+<form class="card form weights-form" method="post" action="{{ url_for('admin_tools.save_weights') }}" data-weights>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h3>Matching factors and weights</h3>
+  <p class="small muted">Each factor scores 0–100% for a job; the match % is the weighted sum. Weights must add up to <b>100</b>. Saving creates a new configuration version and every seeker's recommendations refresh with it.</p>
+  <div class="weights-grid">
+  {% for key, label in labels.items() %}
+    <label class="w-row" for="w_{{ key }}"><span class="w-name">{{ label }}</span>
+      <input type="range" min="0" max="60" step="1" value="{{ (weights[key] * 100)|round|int }}" data-w-range="w_{{ key }}" aria-hidden="true" tabindex="-1">
+      <input id="w_{{ key }}" name="w_{{ key }}" type="number" min="0" max="60" value="{{ (weights[key] * 100)|round|int }}" class="w-num">
+      <small class="muted">default {{ (defaults[key] * 100)|round|int }}</small></label>
+  {% endfor %}
+  </div>
+  <p class="w-total" aria-live="polite">Total: <b id="w-total">100</b>%</p>
+  <label for="reason">Reason for this change <small>(saved in the change log)</small></label>
+  <input id="reason" name="reason" maxlength="300" placeholder="e.g. Students said location matters more" required minlength="5">
+  <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading="Saving...">Save weights</button>
+    <button class="btn btn-outline" type="submit" name="reset" value="1" formnovalidate data-confirm="Reset all weights to the defaults?">Reset to defaults</button></div>
+</form>
+
+{% elif tab == 'skills' %}
+<div class="card">
+  <div class="row-between"><h3>Skill database ({{ skills|length }})</h3>
+    <form method="get" class="inline"><input type="hidden" name="tab" value="skills"><input type="search" name="q" value="{{ q }}" placeholder="Find a skill" aria-label="Find a skill"></form></div>
+  <p class="small muted">Every skill used by job seekers or jobs. Change a skill's category to keep the skill database tidy; you can also type a new category.</p>
+  <datalist id="skill-cats">{% for c in skill_cats %}<option value="{{ c }}">{% endfor %}</datalist>
+  <div class="table-wrap"><table class="jobs-table"><thead><tr><th>Skill</th><th>Jobs requiring</th><th>Seekers with it</th><th>Category</th></tr></thead><tbody>
+  {% for s in skills[:300] %}<tr><td><b>{{ s['name'] }}</b></td><td>{{ s['jobs'] }}</td><td>{{ s['seekers'] }}</td>
+    <td><form method="post" action="{{ url_for('admin_tools.save_skill_category') }}" class="inline-form" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="skill" value="{{ s['name'] }}"><input type="hidden" name="q" value="{{ q }}">
+      <input name="new_category" list="skill-cats" value="{{ s['category'] }}" aria-label="Category for {{ s['name'] }}" class="cat-input"><button class="btn btn-outline btn-xs">Save</button></form></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">No skills found.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+{% elif tab == 'categories' %}
+<div class="card"><h3>Job category database</h3><p class="small muted">Categories seekers choose as career interests and recruiters choose for jobs.</p>
+  <div class="table-wrap"><table class="jobs-table"><thead><tr><th>Category</th><th>Jobs</th><th>Active</th><th>Interested seekers</th><th>Applications</th></tr></thead><tbody>
+  {% for c in categories %}<tr><td>{{ c['icon'] }} <b>{{ c['name'] }}</b></td><td>{{ c['jobs'] }}</td><td>{{ c['active'] }}</td><td>{{ c['interested'] }}</td><td>{{ c['applications'] }}</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% elif tab == 'mapping' %}
+<div class="card"><h3>Resource mapping</h3>
+  <p class="small muted">Skills required by active jobs and the learning resources the skill-gap analysis can recommend for them. {% if unmapped %}<b class="warn-text">{{ unmapped }} skill{{ 's' if unmapped != 1 }} have no active resource.</b>{% else %}Every required skill has at least one resource. ✓{% endif %}</p>
+  <div class="table-wrap"><table class="jobs-table"><thead><tr><th>Skill</th><th>Active jobs needing it</th><th>Active resources</th><th>Action</th></tr></thead><tbody>
+  {% for m in mapping %}<tr class="{{ 'gap' if not m['active'] }}"><td><b>{{ m['skill'] }}</b></td><td>{{ m['jobs'] }}</td><td>{{ m['active'] }}{% if m['resources'] != m['active'] %} <small class="muted">({{ m['resources'] - m['active'] }} inactive)</small>{% endif %}</td>
+    <td>{% if m['active'] %}<a class="btn btn-outline btn-xs" href="{{ url_for('admin_tools.resources', skill=m['skill']) }}">View</a>{% else %}<a class="btn btn-primary btn-xs" href="{{ url_for('admin_tools.new_resource', skill=m['skill']) }}">➕ Add resource</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">No active jobs.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% elif tab == 'logs' %}
+<div class="card"><h3>Recommendation logs <small class="muted">(latest 100)</small></h3>
+  <p class="small muted">Users are shown by ID only.</p>
+  <div class="table-wrap"><table class="jobs-table"><thead><tr><th>Time</th><th>User</th><th>Trigger</th><th>Jobs scored</th><th>Best</th><th>Average</th><th>Time</th><th>Config</th><th>Result</th></tr></thead><tbody>
+  {% for l in logs %}<tr><td>{{ l['created_at'][5:16] }}</td><td>#{{ l['user_id'] or '-' }}</td><td>{{ l['reason'] }}</td><td>{{ l['jobs_scored'] }}</td><td>{{ '%.0f'|format(l['top_score']) }}%</td><td>{{ '%.0f'|format(l['avg_score']) }}%</td><td>{{ l['duration_ms'] }} ms</td><td>v{{ l['config_version'] }}</td>
+    <td>{% if l['ok'] %}<span class="status-pill st-published">OK</span>{% else %}<span class="status-pill st-closed" title="{{ l['error'] }}">Error</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="9" class="muted">No runs yet. They appear when seekers open their recommendations.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><h3>Gemini calls <small class="muted">(latest 50)</small></h3>
+  <div class="table-wrap"><table class="jobs-table"><thead><tr><th>Time</th><th>Purpose</th><th>Model</th><th>Cache</th><th>Time</th><th>Result</th></tr></thead><tbody>
+  {% for l in ai_logs %}<tr><td>{{ l['created_at'][5:16] }}</td><td>{{ l['purpose']|replace('_', ' ') }}</td><td>{{ l['model'] }}</td><td>{{ 'cached' if l['cached'] else 'live' }}</td><td>{{ l['duration_ms'] }} ms</td><td>{% if l['ok'] %}<span class="status-pill st-published">OK</span>{% else %}<span class="status-pill st-closed">Error</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No Gemini calls yet.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% elif tab == 'errors' %}
+<div class="card"><h3>Recommendation errors</h3>
+  {% for e in rec_errors %}<div class="report-line rp-open"><b>{{ e['created_at'] }}</b> &middot; user #{{ e['user_id'] }} &middot; {{ e['reason'] }}<br><code class="small">{{ e['error'] }}</code></div>
+  {% else %}<p class="ok-text">✓ No recommendation errors recorded.</p>{% endfor %}</div>
+<div class="card"><h3>Gemini errors</h3>
+  {% for e in ai_errors %}<div class="report-line rp-open"><b>{{ e['created_at'] }}</b> &middot; {{ e['purpose']|replace('_', ' ') }} &middot; {{ e['model'] }}<br><code class="small">{{ e['error'] }}</code></div>
+  {% else %}<p class="ok-text">✓ No Gemini errors recorded.</p>{% endfor %}
+  <p class="small muted">When Gemini fails, users automatically get JobNexa's built-in explanation instead.</p></div>
+
+{% elif tab == 'feedback' %}
+<div class="rec-grid">
+  <div class="card"><h3>Why recommendations were not helpful</h3>
+    {% for r in by_reason %}<div class="list-line row-between"><span>{{ r['reason'] }}</span><span class="badge">{{ r['n'] }}</span></div>{% else %}<p class="muted">No negative feedback with a reason yet.</p>{% endfor %}</div>
+  <div class="card"><h3>Feedback by category</h3>
+    {% for c in by_category %}<div class="list-line row-between"><span>{{ c['category'] }}</span><span>👍 {{ c['up'] }} &middot; 👎 {{ c['n'] - c['up'] }}</span></div>{% else %}<p class="muted">No feedback yet.</p>{% endfor %}</div>
+</div>
+<div class="card"><h3>Recent feedback</h3>
+  <div class="table-wrap"><table class="jobs-table"><thead><tr><th>When</th><th>Job</th><th>Match shown</th><th>Helpful?</th><th>Reason</th></tr></thead><tbody>
+  {% for f in feedback %}<tr><td>{{ f['created_at'][:16] }}</td><td>{{ f['title'] }} <small class="muted">{{ f['category'] }}</small></td><td>{{ '%.0f'|format(f['match_percent']) }}%</td><td>{{ '👍 Yes' if f['helpful'] else '👎 No' }}</td><td>{{ f['reason'] or '-' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Seekers can rate each recommendation with 👍 / 👎.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% elif tab == 'changes' %}
+<div class="card"><h3>AI configuration change log</h3>
+  {% for c in changes %}<div class="list-line"><span class="status-pill st-draft">v{{ c['version'] }}</span> <b>{{ c['area']|replace('_', ' ') }}: {{ c['item'] }}</b> <small class="muted">{{ c['who'] or 'system' }} &middot; {{ c['created_at'][:16] }}</small>
+    <div class="small"><span class="muted">From</span> <code>{{ c['old_value'] }}</code> <span class="muted">to</span> <code>{{ c['new_value'] }}</code></div>{% if c['reason'] %}<div class="small">Reason: {{ c['reason'] }}</div>{% endif %}</div>
+  {% else %}<p class="muted">No changes yet. Weight, skill-category and Gemini changes are recorded here.</p>{% endfor %}</div>
+{% endif %}
+{% endblock %}

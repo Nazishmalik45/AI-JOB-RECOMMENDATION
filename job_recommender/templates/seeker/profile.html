@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}My Profile - JobNexa AI{% endblock %}
+
+{# ---------- small form helpers ---------- #}
+{% macro field(id, name, label, v, type='text', required=False, maxlength=None, placeholder='', hint='', list=None, min=None, max=None, step=None, autocomplete=None) %}
+<div class="field">
+  <label for="{{ id }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}{% if hint %} <small>{{ hint }}</small>{% endif %}</label>
+  <input id="{{ id }}" name="{{ name }}" type="{{ type }}" value="{{ v.get(name, '') if v.get(name) is not none else '' }}"
+         {% if required %}required{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %} {% if list %}list="{{ list }}"{% endif %}
+         {% if min is not none %}min="{{ min }}"{% endif %} {% if max is not none %}max="{{ max }}"{% endif %}
+         {% if step %}step="{{ step }}"{% endif %} {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}>
+</div>
+{% endmacro %}
+
+{% macro form_head(sec, mode, noun) %}
+<h3>{{ 'Edit' if mode == 'edit' else 'Add' }} {{ noun }}</h3>
+{% endmacro %}
+
+{% macro form_buttons(sec, mode, label) %}
+<div class="form-actions">
+  <button class="btn btn-primary btn-sm" type="submit">{{ 'Save changes' if mode == 'edit' else label }}</button>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('seeker.profile') }}#{{ sec }}" data-cancel>Cancel</a>
+</div>
+{% endmacro %}
+
+{% macro add_button(sec, label) %}
+<a class="btn btn-outline btn-sm" href="{{ url_for('seeker.profile', add=sec) }}#form-{{ sec }}" data-open-form="form-{{ sec }}">＋ {{ label }}</a>
+{% endmacro %}
+
+{% macro delete_button(sec, item_id, what) %}
+<form method="post" class="inline" action="{{ url_for('profile.delete_item', section=sec, item_id=item_id) }}" data-confirm="Delete this {{ what }}?">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-danger btn-xs" type="submit">Delete</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+{% set active = 'profile' %}{% include "partials/subnav.html" %}
+{% set u = g.user %}
+{% set fs_sec = fs.section if fs else '' %}
+<section class="section"><div class="container profile-layout">
+
+  {# ================= left: completion score + section links ================= #}
+  <aside class="profile-side" aria-label="Profile completion">
+    <div class="card comp">
+      <p class="comp-title">Profile completion</p>
+      <div class="comp-pct" id="comp-pct">{{ completion.total }}%</div>
+      <div class="bar" role="progressbar" aria-valuenow="{{ completion.total }}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width: {{ completion.total }}%"></div></div>
+      <p class="muted small">{% if completion.total >= 100 %}Your profile is complete. The AI has everything it needs.{% else %}Complete every section for the most accurate recommendations.{% endif %}</p>
+      <ul class="comp-list">
+        {% for s in completion.sections %}
+        <li class="{{ 'done' if s.done }}">
+          <a href="#{{ s.anchor }}"><span class="tick" aria-hidden="true">{{ '✓' if s.done else '○' }}</span>
+            <span class="comp-name">{{ s.label }}</span>
+            <span class="comp-score">{{ '%g'|format(s.earned) }}/{{ s.weight }}%</span></a>
+          {% if not s.done %}<small>{{ s.missing|join('. ') }}</small>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if profile['updated_at'] %}<p class="muted small">Last updated {{ profile['updated_at'][:16] }}</p>{% endif %}
+    </div>
+  </aside>
+
+  <div class="profile-main">
+    <h1>My profile</h1>
+    <p class="muted">The AI uses this information to recommend jobs. Skills, education and experience feed the match percentage directly.
+      {% if u['seeker_type'] %}<span class="tag">{{ {'student': 'Student / Fresh Graduate', 'experienced': 'Experienced Job Seeker'}[u['seeker_type']] }}</span>{% endif %}</p>
+
+    {# ================= A. Personal information ================= #}
+    {% set editing_personal = fs_sec == 'personal' %}
+    {% set pv = (fs.vals if (editing_personal and fs.vals) else {'name': u['name'], 'email': u['email'], 'phone': u['phone'],
+         'headline': profile['headline'], 'city': profile['city'], 'country': profile['country'],
+         'linkedin': profile['linkedin'], 'github': profile['github'], 'portfolio': profile['portfolio']}) %}
+    <section class="card pcard" id="personal">
+      <div class="pc-head">
+        <h2>Personal information</h2>
+        {% if not editing_personal %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker.profile', edit='personal') }}#personal">Edit Profile</a>{% endif %}
+      </div>
+
+      <div class="avatar-row">
+        {% if profile['picture'] %}<img class="avatar-lg" id="avatar-preview" src="{{ url_for('profile.picture') }}?v={{ profile['picture'] }}" alt="Your profile picture">
+        {% else %}<div class="avatar-lg avatar-initials" id="avatar-initials" aria-hidden="true">{{ (u['name'].split()|map('first')|join)[:2]|upper }}</div>
+          <img class="avatar-lg" id="avatar-preview" alt="Preview of the selected picture" hidden>{% endif %}
+        <div class="avatar-actions">
+          <form method="post" enctype="multipart/form-data" action="{{ url_for('profile.upload_picture') }}" data-upload="picture">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="btn btn-outline btn-sm file-btn" for="picture-input">Choose picture</label>
+            <input class="sr-only" id="picture-input" type="file" name="picture" accept="{{ picture_accept }}" required>
+            <button class="btn btn-primary btn-sm" type="submit">{{ 'Replace picture' if profile['picture'] else 'Upload picture' }}</button>
+            <span class="file-name small muted" id="picture-name">PNG, JPG, GIF or WebP, up to {{ max_picture_mb }} MB</span>
+          </form>
+          {% if profile['picture'] %}
+          <form method="post" action="{{ url_for('profile.remove_picture') }}" data-confirm="Remove your profile picture?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-xs" type="submit">Remove picture</button>
+          </form>{% endif %}
+        </div>
+      </div>
+
+      {% if editing_personal %}
+      <form class="form" method="post" action="{{ url_for('profile.save_personal') }}" data-email="{{ u['email'] }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row">
+          {{ field('p-name', 'name', 'Full name', pv, required=True, maxlength=80, autocomplete='name') }}
+          {{ field('p-headline', 'headline', 'Headline', pv, maxlength=120, hint='(optional)', placeholder='e.g. CS student interested in data') }}
+        </div>
+        <div class="row">
+          {{ field('p-email', 'email', 'Email', pv, type='email', required=True, maxlength=254, autocomplete='email') }}
+          {{ field('p-phone', 'phone', 'Phone number', pv, type='tel', maxlength=20, placeholder='+92 300 1234567', autocomplete='tel') }}
+        </div>
+        <div class="field" id="pw-confirm" hidden>
+          <label for="p-pw">Current password <small>(needed only when you change your e-mail)</small></label>
+          <input id="p-pw" name="current_password" type="password" autocomplete="current-password">
+        </div>
+        <div class="row">
+          {{ field('p-city', 'city', 'City', pv, maxlength=80) }}
+          {{ field('p-country', 'country', 'Country', pv, maxlength=80) }}
+        </div>
+        {{ field('p-linkedin', 'linkedin', 'LinkedIn profile', pv, maxlength=300, placeholder='linkedin.com/in/your-name') }}
+        {{ field('p-github', 'github', 'GitHub profile', pv, maxlength=300, placeholder='github.com/your-name') }}
+        {{ field('p-portfolio', 'portfolio', 'Portfolio website', pv, maxlength=300, placeholder='https://your-site.com') }}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Save changes</button>
+          <a class="btn btn-outline" href="{{ url_for('seeker.profile') }}#personal">Cancel changes</a>
+        </div>
+      </form>
+      {% else %}
+      <dl class="kv">
+        <div><dt>Full name</dt><dd>{{ u['name'] }}</dd></div>
+        <div><dt>Headline</dt><dd>{{ profile['headline'] or '—' }}</dd></div>
+        <div><dt>Email</dt><dd>{{ u['email'] }}</dd></div>
+        <div><dt>Phone number</dt><dd>{{ u['phone'] or '—' }}</dd></div>
+        <div><dt>City</dt><dd>{{ profile['city'] or '—' }}</dd></div>
+        <div><dt>Country</dt><dd>{{ profile['country'] or '—' }}</dd></div>
+        <div><dt>LinkedIn</dt><dd>{% if profile['linkedin'] %}<a href="{{ profile['linkedin'] }}" target="_blank" rel="noopener noreferrer">{{ profile['linkedin'] }}</a>{% else %}—{% endif %}</dd></div>
+        <div><dt>GitHub</dt><dd>{% if profile['github'] %}<a href="{{ profile['github'] }}" target="_blank" rel="noopener noreferrer">{{ profile['github'] }}</a>{% else %}—{% endif %}</dd></div>
+        <div><dt>Portfolio</dt><dd>{% if profile['portfolio'] %}<a href="{{ profile['portfolio'] }}" target="_blank" rel="noopener noreferrer">{{ profile['portfolio'] }}</a>{% else %}—{% endif %}</dd></div>
+      </dl>
+      {% endif %}
+    </section>
+
+    {# ================= B. Education ================= #}
+    {% set show = fs_sec == 'education' %}{% set v = fs.vals if show else {} %}{% set mode = fs.mode if show else 'add' %}
+    <section class="card pcard" id="education">
+      <div class="pc-head"><h2>Education</h2>{{ add_button('education', 'Add education') }}</div>
+      <div class="formbox" id="form-education" {{ '' if show else 'hidden' }}>
+        <form class="form" method="post" action="{{ url_for('profile.save_item', section='education') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="item_id" value="{{ fs.id if show and fs.mode == 'edit' else '' }}">
+          {{ form_head('education', mode, 'education') }}
+          <div class="row">
+            {{ field('e-degree', 'degree', 'Degree name', v, required=True, maxlength=100, placeholder='BS Computer Science') }}
+            {{ field('e-institute', 'institute', 'University / Institute', v, required=True, maxlength=120, placeholder='Air University') }}
+          </div>
+          <div class="row">
+            {{ field('e-dept', 'department', 'Department', v, required=True, maxlength=100, placeholder='Computer Science') }}
+            <div class="field"><label for="e-level">Degree level</label>
+              <select id="e-level" name="level">
+                {% for k, name in education_levels.items() %}<option value="{{ k }}" {{ 'selected' if (v.get('level', 2))|string == k|string }}>{{ name }}</option>{% endfor %}
+              </select></div>
+          </div>
+          <div class="row row-3">
+            {{ field('e-start', 'start_year', 'Start year', v, type='number', required=True, min=1970, max=2100, placeholder='2024') }}
+            {{ field('e-end', 'end_year', 'End year', v, type='number', min=1970, max=2100, placeholder='2028', hint='(expected, if current)') }}
+            {{ field('e-grade', 'grade', 'CGPA or percentage', v, maxlength=20, hint='(optional)', placeholder='3.5/4.0 or 82%') }}
+          </div>
+          <label class="check"><input type="checkbox" name="is_current" value="1" {{ 'checked' if v.get('is_current') }}> Current student</label>
+          {{ field('e-subjects', 'subjects', 'Relevant subjects', v, maxlength=300, hint='(comma separated, optional)', placeholder='data structures, databases, ai') }}
+          {{ form_buttons('education', mode, 'Add education') }}
+        </form>
+      </div>
+      {% for e in educations %}
+      <article class="item">
+        <div class="item-body">
+          <h3>{{ e['degree'] }}</h3>
+          <p class="item-sub">{{ e['institute'] }}{% if e['department'] %} &middot; {{ e['department'] }}{% endif %}</p>
+          <p class="muted small">{{ e['start_year'] }}&ndash;{{ e['end_year'] or 'Present' }}{% if e['is_current'] %} &middot; <strong>Current student</strong>{% endif %} &middot; {{ education_levels[e['level']] }}{% if e['grade'] %} &middot; Grade: {{ e['grade'] }}{% endif %}</p>
+          {% if e['subjects'] %}<p class="small"><strong>Subjects:</strong> {% for s in e['subjects'].split(', ') %}<span class="pill">{{ s }}</span>{% endfor %}</p>{% endif %}
+        </div>
+        <div class="item-actions"><a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile', edit='education', id=e['id']) }}#form-education">Edit</a>{{ delete_button('education', e['id'], 'education record') }}</div>
+      </article>
+      {% else %}<p class="empty">No education added yet. Add your degree so the AI can match job education requirements.</p>{% endfor %}
+    </section>
+
+    {# ================= C. Technical skills ================= #}
+    {% set show = fs_sec == 'skills' %}{% set v = fs.vals if show else {} %}{% set mode = fs.mode if show else 'add' %}
+    <section class="card pcard" id="skills">
+      <div class="pc-head"><h2>Technical skills <span class="count">{{ skill_total }}</span></h2>{{ add_button('skills', 'Add skill') }}</div>
+      <p class="muted small">These skills are what the KNN model compares with every job's required skills.</p>
+
+      <div class="formbox" id="form-skills" {{ '' if show else 'hidden' }}>
+        <form class="form" method="post" action="{{ url_for('profile.save_item', section='skills') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="item_id" value="{{ fs.id if show and fs.mode == 'edit' else '' }}">
+          {{ form_head('skills', mode, 'skill') }}
+          <div class="row">
+            {{ field('s-name', 'name', 'Skill name', v, required=True, maxlength=40, list='skill-list', placeholder='e.g. python, or any custom skill') }}
+            <div class="field"><label for="s-cat">Skill category <span class="req">*</span></label>
+              <select id="s-cat" name="category" required>
+                <option value="">Select category</option>
+                {% for c in skill_categories %}<option {{ 'selected' if v.get('category') == c }}>{{ c }}</option>{% endfor %}
+              </select></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="s-level">Skill proficiency <span class="req">*</span></label>
+              <select id="s-level" name="proficiency" required>
+                {% for l in skill_levels %}<option {{ 'selected' if (v.get('proficiency') or 'Intermediate') == l }}>{{ l }}</option>{% endfor %}
+              </select></div>
+            {{ field('s-years', 'years', 'Years of experience', v, type='number', min=0, max=50, step='0.5', hint='(optional)') }}
+          </div>
+          <datalist id="skill-list">{% for s in suggested %}<option value="{{ s.name }}">{% endfor %}</datalist>
+          {% if suggested %}
+          <p class="small"><strong>Suggested skills</strong> <span class="muted">(from open jobs, click to fill the form)</span></p>
+          <div class="chips">{% for s in suggested %}<a class="chip skill-chip" href="{{ url_for('seeker.profile', add='skills', name=s.name, category=s.category) }}#form-skills" data-skill="{{ s.name }}" data-category="{{ s.category }}">{{ s.name }}</a>{% endfor %}</div>
+          {% endif %}
+          {{ form_buttons('skills', mode, 'Add skill') }}
+        </form>
+      </div>
+
+      {% if skill_total %}
+      <form class="skill-search" method="get" action="{{ url_for('seeker.profile') }}#skills" role="search">
+        <label class="sr-only" for="skill-q">Search skills</label>
+        <input id="skill-q" name="q" type="search" placeholder="Search your skills" value="{{ skill_query }}" maxlength="40" autocomplete="off">
+        <button class="btn btn-outline btn-sm" type="submit">Search</button>
+        {% if skill_query %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker.profile') }}#skills">Clear</a>{% endif %}
+      </form>
+      <div class="table-wrap"><table class="skills-table" id="skills-table">
+        <thead><tr><th>Skill</th><th>Category</th><th>Proficiency</th><th>Years</th><th></th></tr></thead>
+        <tbody>
+        {% for s in skills %}
+          <tr data-search="{{ s['name'] }} {{ s['category']|lower }} {{ s['proficiency']|lower }}">
+            <td><strong>{{ s['name'] }}</strong></td><td>{{ s['category'] }}</td>
+            <td><span class="level level-{{ s['proficiency']|lower }}">{{ s['proficiency'] }}</span></td>
+            <td>{{ '%g'|format(s['years']) if s['years'] is not none else '—' }}</td>
+            <td class="row-actions"><a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile', edit='skills', id=s['id']) }}#form-skills">Edit</a>{{ delete_button('skills', s['id'], 'skill') }}</td>
+          </tr>
+        {% else %}<tr><td colspan="5" class="empty">No skills match "{{ skill_query }}".</td></tr>{% endfor %}
+        <tr id="skills-none" hidden><td colspan="5" class="empty">No skills match your search.</td></tr>
+        </tbody>
+      </table></div>
+      {% else %}<p class="empty">No skills yet. Add at least one to unlock AI job recommendations.</p>
+        {% if suggested and not show %}<div class="chips">{% for s in suggested[:12] %}<a class="chip skill-chip" href="{{ url_for('seeker.profile', add='skills', name=s.name, category=s.category) }}#form-skills" data-skill="{{ s.name }}" data-category="{{ s.category }}" data-open-form="form-skills">{{ s.name }}</a>{% endfor %}</div>{% endif %}
+      {% endif %}
+    </section>
+
+    {# ================= D. Work experience ================= #}
+    {% set show = fs_sec == 'experience' %}{% set v = fs.vals if show else {} %}{% set mode = fs.mode if show else 'add' %}
+    <section class="card pcard" id="experience">
+      <div class="pc-head"><h2>Work experience</h2>{{ add_button('experience', 'Add experience') }}</div>
+      <div class="formbox" id="form-experience" {{ '' if show else 'hidden' }}>
+        <form class="form" method="post" action="{{ url_for('profile.save_item', section='experience') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="item_id" value="{{ fs.id if show and fs.mode == 'edit' else '' }}">
+          {{ form_head('experience', mode, 'experience') }}
+          <div class="row">
+            {{ field('x-title', 'title', 'Job title', v, required=True, maxlength=100) }}
+            {{ field('x-company', 'company', 'Company name', v, required=True, maxlength=100) }}
+          </div>
+          <div class="row row-3">
+            <div class="field"><label for="x-type">Employment type <span class="req">*</span></label>
+              <select id="x-type" name="employment_type">
+                {% for t in employment_types %}<option {{ 'selected' if v.get('employment_type') == t }}>{{ t }}</option>{% endfor %}
+              </select></div>
+            {{ field('x-start', 'start_date', 'Start date', v, type='date', required=True) }}
+            {{ field('x-end', 'end_date', 'End date', v, type='date') }}
+          </div>
+          <label class="check"><input type="checkbox" name="is_current" value="1" id="x-current" {{ 'checked' if v.get('is_current') }}> Currently working here</label>
+          <div class="field"><label for="x-resp">Job responsibilities <small>(optional)</small></label>
+            <textarea id="x-resp" name="responsibilities" rows="4" maxlength="1500">{{ v.get('responsibilities', '') }}</textarea></div>
+          {{ field('x-skills', 'skills_used', 'Skills used', v, maxlength=300, hint='(comma separated)', placeholder='python, sql, git') }}
+          {{ form_buttons('experience', mode, 'Add experience') }}
+        </form>
+      </div>
+      {% for x in experiences %}
+      <article class="item">
+        <div class="item-body">
+          <h3>{{ x['title'] }}</h3>
+          <p class="item-sub">{{ x['company'] }} &middot; {{ x['employment_type'] }}</p>
+          <p class="muted small">{{ x['start_date'] }} &ndash; {{ 'Present' if x['is_current'] else x['end_date'] }}{% if x['is_current'] %} &middot; <strong>Current</strong>{% endif %}</p>
+          {% if x['responsibilities'] %}<p class="pre">{{ x['responsibilities'] }}</p>{% endif %}
+          {% if x['skills_used'] %}<p class="small"><strong>Skills used:</strong> {% for s in x['skills_used'].split(', ') %}<span class="pill">{{ s }}</span>{% endfor %}</p>{% endif %}
+        </div>
+        <div class="item-actions"><a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile', edit='experience', id=x['id']) }}#form-experience">Edit</a>{{ delete_button('experience', x['id'], 'experience') }}</div>
+      </article>
+      {% else %}
+        <p class="empty">No work experience added yet.</p>
+        <form method="post" action="{{ url_for('profile.toggle_fresher') }}" class="fresher">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if profile['no_experience'] %}
+            <span class="ok-text">✓ Marked as fresher, no work experience yet.</span>
+            <button class="btn btn-outline btn-xs" type="submit" name="fresher" value="0">Undo</button>
+          {% else %}
+            <button class="btn btn-outline btn-xs" type="submit" name="fresher" value="1">I am a fresher with no work experience yet</button>
+          {% endif %}
+        </form>
+      {% endfor %}
+      {% if experiences %}<p class="muted small">Total experience used by the AI: <strong>{{ '%g'|format(profile['experience']) }} years</strong>, calculated from the dates above.</p>{% endif %}
+    </section>
+
+    {# ================= E. Projects ================= #}
+    {% set show = fs_sec == 'projects' %}{% set v = fs.vals if show else {} %}{% set mode = fs.mode if show else 'add' %}
+    <section class="card pcard" id="projects">
+      <div class="pc-head"><h2>Projects</h2>{{ add_button('projects', 'Add project') }}</div>
+      <div class="formbox" id="form-projects" {{ '' if show else 'hidden' }}>
+        <form class="form" method="post" action="{{ url_for('profile.save_item', section='projects') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="item_id" value="{{ fs.id if show and fs.mode == 'edit' else '' }}">
+          {{ form_head('projects', mode, 'project') }}
+          <div class="row">
+            {{ field('j-title', 'title', 'Project title', v, required=True, maxlength=100) }}
+            {{ field('j-duration', 'duration', 'Project duration', v, maxlength=60, placeholder='e.g. 3 months, or Jan - Mar 2026') }}
+          </div>
+          <div class="field"><label for="j-desc">Project description <span class="req">*</span></label>
+            <textarea id="j-desc" name="description" rows="4" maxlength="1000" required>{{ v.get('description', '') }}</textarea></div>
+          {{ field('j-tech', 'technologies', 'Technologies used', v, maxlength=300, hint='(comma separated)', placeholder='flask, sqlite, javascript') }}
+          <div class="row">
+            {{ field('j-url', 'project_url', 'Project URL', v, maxlength=300, hint='(optional)', placeholder='https://...') }}
+            {{ field('j-gh', 'github_url', 'GitHub link', v, maxlength=300, hint='(optional)', placeholder='github.com/you/project') }}
+          </div>
+          {{ form_buttons('projects', mode, 'Add project') }}
+        </form>
+      </div>
+      {% for p in projects %}
+      <article class="item">
+        <div class="item-body">
+          <h3>{{ p['title'] }}</h3>
+          {% if p['duration'] %}<p class="muted small">{{ p['duration'] }}</p>{% endif %}
+          <p class="pre">{{ p['description'] }}</p>
+          {% if p['technologies'] %}<p class="small"><strong>Technologies:</strong> {% for s in p['technologies'].split(', ') %}<span class="pill">{{ s }}</span>{% endfor %}</p>{% endif %}
+          <p class="small">{% if p['project_url'] %}<a href="{{ p['project_url'] }}" target="_blank" rel="noopener noreferrer">Project link</a>{% endif %}
+            {% if p['project_url'] and p['github_url'] %}&middot;{% endif %}
+            {% if p['github_url'] %}<a href="{{ p['github_url'] }}" target="_blank" rel="noopener noreferrer">GitHub</a>{% endif %}</p>
+        </div>
+        <div class="item-actions"><a class="btn btn-outline btn-xs" href="{{ url_for('seeker.profile', edit='projects', id=p['id']) }}#form-projects">Edit</a>{{ delete_button('projects', p['id'], 'project') }}</div>
+      </article>
+      {% else %}<p class="empty">No projects yet. Academic or personal projects show recruiters what you can build.</p>{% endfor %}
+    </section>
+
+    {# ================= F. Resume ================= #}
+    <section class="card pcard" id="resume">
+      <div class="pc-head"><h2>Resume</h2>
+        <span class="status-pill {{ 'on' if profile['resume_file'] else 'off' }}" id="resume-status">{{ 'Uploaded' if profile['resume_file'] else 'Not uploaded' }}</span></div>
+      {% if profile['resume_file'] %}
+      <div class="resume-box">
+        <div><strong>{{ profile['resume_name'] }}</strong>
+          <p class="muted small">{{ resume_size }} &middot; uploaded {{ profile['resume_uploaded_at'] }}</p></div>
+        <div class="item-actions">
+          {% if resume_ext in ('pdf', 'txt') %}<a class="btn btn-outline btn-xs" href="{{ url_for('profile.view_resume') }}" target="_blank" rel="noopener">View</a>{% endif %}
+          <a class="btn btn-outline btn-xs" href="{{ url_for('profile.download_resume') }}">Download</a>
+          <form method="post" class="inline" action="{{ url_for('profile.remove_resume') }}" data-confirm="Remove your resume?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-xs" type="submit">Remove</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('profile.upload_resume') }}" class="upload-form" data-upload="resume">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="btn btn-outline btn-sm file-btn" for="resume-input">Choose file</label>
+        <input class="sr-only" id="resume-input" type="file" name="resume" accept="{{ resume_accept }}" required>
+        <button class="btn btn-primary btn-sm" type="submit">{{ 'Replace Resume' if profile['resume_file'] else 'Upload Resume' }}</button>
+        <span class="file-name small muted" id="resume-name">PDF, DOC, DOCX, RTF or TXT, up to {{ max_resume_mb }} MB</span>
+        <div class="progress" id="resume-progress" hidden><div class="fill"></div></div>
+        <p class="small" id="resume-msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    {# ================= G. Career interests ================= #}
+    <section class="card pcard" id="interests">
+      <div class="pc-head"><h2>Career interests</h2><a class="btn btn-outline btn-sm" href="{{ url_for('seeker.interests', edit=1) }}">Edit career interests</a></div>
+      <div class="tags">{% for c in selected %}<span class="tag">{{ category_icons.get(c, '') }} {{ c }}</span>{% else %}<em class="muted">No career interests chosen yet. They count for 10% of your profile completion.</em>{% endfor %}</div>
+      <p class="muted small">Career fields, job preferences and goals are managed on the Career Interests page.</p>
+    </section>
+
+    {# ================= H. What recruiters can see ================= #}
+    <section class="card pcard" id="privacy">
+      <div class="pc-head"><h2>🔒 What recruiters can see</h2></div>
+      <p class="muted small">Only recruiters of jobs <b>you applied to</b> can open your profile. Your name, education and skills are always shared because the AI match uses them. Choose what else they may see:</p>
+      <form method="post" action="{{ url_for('profile.save_privacy') }}" data-ajax data-autosave class="prefs-list">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for key, label in share_fields.items() %}
+        <label class="pref-row"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if profile[key] }}><span><strong>{{ label }}</strong></span></label>
+        {% endfor %}
+        <button class="btn btn-outline btn-sm js-hidden" type="submit">Save sharing settings</button>
+        <p class="small muted">Changes save automatically.</p>
+      </form>
+    </section>
+  </div>
+</div></section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/profile.js') }}"></script>{% endblock %}

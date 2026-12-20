@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Add External Application - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'apps' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container narrow">
+  <p class="small"><a href="{{ url_for('seeker.applications') }}">&larr; Back to My Applications</a></p>
+  <form class="card form" method="post" action="{{ url_for('seeker_tools.new_external_application') }}">
+    <h1>Add External Application</h1>
+    <p class="muted">Track a job you applied to outside JobNexa AI. You control its status, notes, and interview dates.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row">
+      <div><label for="job_title">Job title *</label>
+        <input id="job_title" name="job_title" required maxlength="100" value="{{ form.get('job_title', '') }}"></div>
+      <div><label for="company">Company *</label>
+        <input id="company" name="company" required maxlength="100" value="{{ form.get('company', '') }}"></div>
+    </div>
+    <div class="row">
+      <div><label for="location">Location</label>
+        <input id="location" name="location" maxlength="80" value="{{ form.get('location', '') }}"></div>
+      <div><label for="category">Category</label>
+        <select id="category" name="category"><option value="">Optional</option>
+          {% for c in all_categories %}<option value="{{ c }}" {{ 'selected' if form.get('category') == c }}>{{ c }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="row">
+      <div><label for="applied_date">Date applied</label>
+        <input id="applied_date" name="applied_date" type="date" value="{{ form.get('applied_date', '') }}"></div>
+      <div><label for="status">Application status</label>
+        <select id="status" name="status">
+          {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if form.get('status', 'Applied') == s }}>{{ s }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label for="match_percent">Match % <small>(optional)</small></label>
+        <input id="match_percent" name="match_percent" type="number" min="0" max="100" step="0.1" value="{{ form.get('match_percent', '') }}"></div>
+      <div><label for="resume_name">Resume used <small>(optional filename)</small></label>
+        <input id="resume_name" name="resume_name" maxlength="120" value="{{ form.get('resume_name', '') }}" placeholder="e.g. CV_2026.pdf"></div>
+    </div>
+    <label for="job_url">Job URL <small>(optional)</small></label>
+    <input id="job_url" name="job_url" maxlength="300" value="{{ form.get('job_url', '') }}" placeholder="https://...">
+    <label for="job_description">Job description <small>(optional)</small></label>
+    <textarea id="job_description" name="job_description" rows="3" maxlength="2000">{{ form.get('job_description', '') }}</textarea>
+    <div class="row">
+      <div><label for="interview_date">Interview date <small>(optional)</small></label>
+        <input id="interview_date" name="interview_date" type="date" value="{{ form.get('interview_date', '') }}"></div>
+      <div><label for="interview_info">Interview info <small>(optional)</small></label>
+        <input id="interview_info" name="interview_info" maxlength="500" value="{{ form.get('interview_info', '') }}" placeholder="Zoom link, time, etc."></div>
+    </div>
+    <label for="notes">Personal notes <small>(optional)</small></label>
+    <textarea id="notes" name="notes" rows="3" maxlength="1500">{{ form.get('notes', '') }}</textarea>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Add to Tracking List</button>
+      <a class="btn btn-outline" href="{{ url_for('seeker.applications') }}">Cancel</a>
+    </div>
+  </form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}{{ 'Edit' if editing else 'Schedule' }} interview - JobNexa AI{% endblock %}
+{% block rcontent %}
+{% set nxt = request.values.get('next', '') %}
+<p class="small"><a href="{{ nxt if nxt.startswith('/') else url_for('recruiter.interviews') }}">&larr; Back</a></p>
+<div class="page-title"><h1>{{ 'Edit interview' if editing else 'Schedule interview' }}</h1>
+  <p class="muted">with <b>{{ cand['name'] }}</b> for <b>{{ app['job_title'] }}</b></p></div>
+<div class="job-form-layout">
+<form class="card form" method="post" data-dirty-guard
+      action="{{ url_for('recruiter.edit_interview', interview_id=interview_id) if editing else url_for('recruiter.new_interview') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not editing %}<input type="hidden" name="application" value="{{ app['id'] }}">{% endif %}
+  <input type="hidden" name="next" value="{{ nxt }}">
+  <div class="row">
+    <div><label for="date">Interview date</label><input id="date" type="date" name="date" required value="{{ iv.get('date', '') }}"></div>
+    <div><label for="time">Interview time</label><input id="time" type="time" name="time" required step="300" value="{{ iv.get('time', '') }}"></div>
+  </div>
+  <label for="duration_min">Duration</label>
+  <select id="duration_min" name="duration_min">{% for d in [15, 30, 45, 60, 90, 120] %}<option value="{{ d }}" {{ 'selected' if iv.get('duration_min', 30)|string == d|string }}>{{ d }} minutes</option>{% endfor %}</select>
+  <fieldset class="type-picker"><legend>Interview type</legend>
+    {% for t, icon, hint in [('Online', '💻', 'Video call'), ('On-site', '🏢', 'At your office'), ('Phone Interview', '📞', 'Phone call')] %}
+    <label class="type-opt"><input type="radio" name="interview_type" value="{{ t }}" {{ 'checked' if iv.get('interview_type', 'Online') == t }} data-type-hint="{{ t }}"><span><b>{{ icon }} {{ t }}</b><small>{{ hint }}</small></span></label>{% endfor %}
+  </fieldset>
+  <label for="location" id="location-label">Meeting link</label>
+  <input id="location" name="location" required maxlength="300" value="{{ iv.get('location', '') }}" placeholder="https://meet.google.com/...">
+  <small class="muted" id="location-hint">Online: paste the Google Meet, Zoom or Teams link.</small>
+  <label for="message" class="mt">Message to the candidate <small>(optional, they see this)</small></label>
+  <textarea id="message" name="message" rows="2" maxlength="500" data-counter placeholder="e.g. Please bring your portfolio. The interview has two parts.">{{ iv.get('message', '') }}</textarea>
+  <label for="notes">Private interview notes <small>(only recruiters see these)</small></label>
+  <textarea id="notes" name="notes" rows="3" maxlength="2000" placeholder="Questions to ask, panel members...">{{ iv.get('notes', '') }}</textarea>
+  {% if show_overlap %}<label class="check warn-text"><input type="checkbox" name="allow_overlap" value="1"> Schedule anyway, even though it overlaps</label>{% endif %}
+  <label class="check"><input type="checkbox" name="notify" value="1" checked> Notify the candidate {{ '(if the time, type or place changes)' if editing }}</label>
+  <input type="hidden" name="notify" value="0">
+  <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading="Saving...">{{ '💾 Save changes' if editing else '📅 Schedule interview' }}</button>
+    <a class="btn btn-outline" href="{{ nxt if nxt.startswith('/') else url_for('recruiter.interviews') }}">Cancel</a></div>
+</form>
+<aside class="preview-col">
+  <div class="card iv-preview"><p class="small muted">The candidate will see</p>
+    <h3 id="ivp-title">{{ iv.get('interview_type', 'Online') }} interview</h3>
+    <p id="ivp-when" class="small">{{ iv.get('date', '') }} {{ iv.get('time', '') }}</p>
+    <p class="small"><b>Job:</b> {{ app['job_title'] }}</p>
+    <p class="small" id="ivp-where">{{ iv.get('location', '') }}</p>
+    <p class="small muted" id="ivp-msg">{{ iv.get('message', '') }}</p></div>
+</aside>
+</div>
+{% endblock %}

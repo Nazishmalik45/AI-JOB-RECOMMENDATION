@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}About Us - JobNexa AI{% endblock %}
+{% block content %}
+<!-- Hero -->
+<section class="about-hero" data-particles>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="container about-hero-grid">
+  <div>
+    <p class="eyebrow-dark">About JobNexa AI</p>
+    <h1>The Team Behind Our Product</h1>
+    <p class="lead-dark">JobNexa AI is an AI-driven platform dedicated to making the job search smarter, faster and more effective for job seekers and recruiters.</p>
+    <div class="hero-cta center-flex">
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Start for Now!</a>
+      <a class="btn btn-outline" href="{{ url_for('public.contact') }}">Contact / Feedback</a>
+    </div>
+  </div>
+  <img class="about-art" src="{{ url_for('static', filename='img/illus-about.svg') }}" alt="A team working with an AI career dashboard">
+  </div>
+</section>
+
+<!-- About JobNexa AI: platform introduction -->
+<section class="section" id="about-careerai"><div class="container two-col">
+  <div>
+    <h2>About JobNexa AI</h2>
+    <p>JobNexa AI is a web platform that brings together job seekers, recruiters and administrators. Job seekers build a profile of their education, skills, experience and interests. Recruiters post openings and review applicants. Our recommendation engine connects the two by finding the jobs that genuinely fit each profile.</p>
+    <p>The project was built as the Artificial Intelligence Complex Computing Activity at Air University, Aerospace &amp; Aviation Campus Kamra.</p>
+  </div>
+  <div class="card">
+    <h3>At a glance</h3>
+    <ul class="checklist">
+      <li>Personalized job recommendations</li>
+      <li>AI match percentage for every job</li>
+      <li>Skill gap analysis and learning resources</li>
+      <li>Separate dashboards for seekers, recruiters and admins</li>
+    </ul>
+  </div>
+</div></section>
+
+<!-- Our Problem -->
+<section class="section section-alt" id="our-problem"><div class="container">
+  <h2 class="section-title">Our Problem</h2>
+  <p class="section-sub">Traditional job-search difficulties faced by students and job seekers.</p>
+  <div class="grid grid-3">
+    <div class="card"><h3>🎯 Unsuitable applications</h3><p>Many applicants apply without fully understanding the qualifications and skills a role requires, so they often apply for jobs that do not match their abilities and are rarely shortlisted.</p></div>
+    <div class="card"><h3>🧩 Hidden skill gaps</h3><p>Job seekers struggle to see the gap between the skills they have and what the industry expects, and do not know what to improve first.</p></div>
+    <div class="card"><h3>⏳ Wasted time</h3><p>Searching through endless listings with no personal guidance is slow and inefficient, and limits awareness of useful career-development opportunities.</p></div>
+  </div>
+</div></section>
+
+<!-- Our Solution + AI approach -->
+<section class="section" id="our-solution"><div class="container">
+  <h2 class="section-title">Our Solution</h2>
+  <p class="section-sub">AI-based personalized matching.</p>
+  <div class="two-col">
+    <div>
+      <p>JobNexa AI compares each user's profile with the requirements of available jobs and recommends positions according to how compatible they are. Every recommendation shows a <strong>match percentage</strong>, so users immediately see how closely their qualifications fit.</p>
+      <h3>How the AI recommendation works</h3>
+      <ol class="how-list">
+        <li><strong>Encode.</strong> Skills in your profile and in every job are converted into numeric vectors.</li>
+        <li><strong>Find neighbours.</strong> A <strong>K-Nearest Neighbors</strong> model using cosine distance retrieves the jobs most similar to your profile.</li>
+        <li><strong>Re-rank.</strong> Candidates are scored on skill coverage, similarity, education level, experience and your career interests.</li>
+        <li><strong>Explain.</strong> You see the final match percentage together with the skills you have and the skills you lack.</li>
+      </ol>
+      <p class="muted small">Recommendations use only skills, education, experience and interests, never name, gender, age or religion. They are guidance, not a guarantee of selection.</p>
+    </div>
+    <div class="card" id="skill-gap">
+      <h3>How we identify missing skills</h3>
+      <p>For each recommended job we compare its required skills with the skills in your profile.</p>
+      <div class="gap-demo" aria-label="Example of a skill gap">
+        <div><strong>Job requires</strong> <span class="pill">python</span><span class="pill">sql</span><span class="pill">docker</span><span class="pill">git</span></div>
+        <div><strong>You have</strong> <span class="pill ok">python</span><span class="pill ok">sql</span><span class="pill ok">git</span></div>
+        <div><strong>Skill gap</strong> <span class="pill miss">docker</span></div>
+      </div>
+      <p>Each missing skill is linked to learning resources such as online courses and tutorials, so you know exactly what to study next. Browse more on the <a href="{{ url_for('public.resources') }}">Career Resources</a> page.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- Mission / Vision -->
+<section class="section section-alt" id="mission-vision"><div class="container">
+  <div class="grid grid-2">
+    <div class="card mv"><div class="mv-icon">🚀</div><h2>Our Mission</h2><p>Help users find suitable opportunities by matching their qualifications, skills and interests with the right jobs, saving their time and effort.</p></div>
+    <div class="card mv"><div class="mv-icon">🔭</div><h2>Our Vision</h2><p>Improve career guidance and skill development, so every student and job seeker can make informed career decisions and keep growing professionally.</p></div>
+  </div>
+</div></section>
+
+<!-- Expected benefits -->
+<section class="section" id="benefits"><div class="container">
+  <h2 class="section-title">Expected Benefits</h2>
+  <div class="grid grid-4">
+    <div class="card benefit"><h3>⏱ Saves time</h3><p>Focus on jobs that actually fit you.</p></div>
+    <div class="card benefit"><h3>✅ Better matches</h3><p>Higher chance of being shortlisted.</p></div>
+    <div class="card benefit"><h3>📚 Skill awareness</h3><p>Know your gaps and how to close them.</p></div>
+    <div class="card benefit"><h3>🧭 Informed decisions</h3><p>Clear direction for your career path.</p></div>
+  </div>
+</div></section>
+
+<!-- Our Team -->
+<section class="section section-alt" id="our-team"><div class="container">
+  <h2 class="section-title">Our Team</h2>
+  <p class="section-sub">Project team information.</p>
+  <div class="grid grid-3 team">
+    <div class="card team-card"><div class="avatar">NN</div><h3>Nazish Nosheen</h3><p class="role">Team member</p><p class="muted small">Registration no. 245385</p></div>
+    <div class="card team-card"><div class="avatar">MU</div><h3>Malik Uzair Bin Tariq</h3><p class="role">Team member</p><p class="muted small">Registration no. 245388</p></div>
+    <div class="card team-card"><div class="avatar avatar-alt">MH</div><h3>Sir Mustajab Hussain</h3><p class="role">Course instructor</p><p class="muted small">Artificial Intelligence, Air University Kamra</p></div>
+  </div>
+</div></section>
+
+<!-- Contact / feedback -->
+<section class="section"><div class="container">
+  <div class="cta-band">
+    <div><h3>We would love your feedback</h3><p>Questions, ideas or problems? Tell us what we can improve.</p></div>
+    <a class="btn btn-accent" href="{{ url_for('public.contact') }}">Contact us / Send feedback</a>
+  </div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+{% set ep = request.endpoint or '' %}
+<div class="rec-shell">
+  <button type="button" class="rec-side-toggle btn btn-outline btn-sm" data-toggle-side aria-controls="rec-side" aria-expanded="false">☰ Admin menu</button>
+  <aside class="rec-side" id="rec-side" aria-label="Admin menu">
+    <div class="rec-side-head"><span class="rec-avatar">🛡</span><div><strong>{{ g.user['name'] }}</strong><small>Administrator</small></div></div>
+    <nav class="rec-nav">
+      {% set items = [
+        ('admin.dashboard', '📊', 'Dashboard', 0, ()),
+        ('admin.users', '👥', 'Manage Users', 0, ('admin.view_user',)),
+        ('admin.recruiters', '✅', 'Approve Recruiters', admin_counts.recruiters, ()),
+        ('admin.jobs', '💼', 'Manage Jobs', 0, ('admin.view_job',)),
+        ('admin.reviews', '📝', 'Job Approvals', pending_reviews, ()),
+        ('admin.job_reports', '🚩', 'Job Reports', admin_counts.reports, ()),
+        ('admin_tools.resources', '📚', 'Learning Resources', 0, ('admin_tools.new_resource', 'admin_tools.edit_resource')),
+        ('admin_tools.ai', '🤖', 'AI Management', admin_counts.ai_errors, ()),
+        ('admin_tools.analytics', '📈', 'Reports & Analytics', 0, ()),
+        ('admin.messages', '✉️', 'Messages', admin_counts.messages, ()),
+        ('admin.settings', '⚙️', 'Settings', 0, ()),
+      ] %}
+      {% for endpoint, icon, label, badge, also in items %}
+        {% set on = ep == endpoint or ep in also %}
+        <a href="{{ url_for(endpoint) }}" class="{{ 'active' if on }}" {{ 'aria-current=page' if on }}><span class="ri">{{ icon }}</span><span class="rl">{{ label }}</span>{% if badge %}<span class="nav-badge">{{ badge }}</span>{% endif %}</a>
+      {% endfor %}
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="rec-logout"><span class="ri">🚪</span><span class="rl">Logout</span></button></form>
+    </nav>
+  </aside>
+  <section class="rec-main">{% block acontent %}{% endblock %}</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}Company Profile - JobNexa AI{% endblock %}
+{% block rcontent %}
+<div class="row-between page-title">
+  <div><h1>{{ 'Set up your company profile' if setup else 'Company Profile' }}</h1>
+    <p class="muted">{{ 'Welcome! Check these details, add anything missing, then post your first job.' if setup else 'This information appears on your public company page and with every job you post.' }}</p></div>
+  {% if company.get('company_name') %}<a class="btn btn-outline" href="{{ url_for('public.company', company_id=g.user['id']) }}" target="_blank">👁 Preview Company Profile</a>{% endif %}
+</div>
+
+<div class="profile-layout">
+  <div>
+    <div class="card logo-card">
+      <h3>Company logo</h3>
+      <div class="logo-row">
+        {% if company.get('logo_file') %}<img id="logo-preview" class="co-logo co-logo-lg" src="{{ url_for('public.company_logo', company_id=g.user['id']) }}?v={{ company['logo_file'] }}" alt="Current logo">
+        {% else %}<img id="logo-preview" class="co-logo co-logo-lg" hidden alt="New logo preview"><span id="logo-initial" class="co-logo co-logo-lg co-initial">{{ (company.get('company_name') or 'C')[:1]|upper }}</span>{% endif %}
+        <div class="grow">
+          <form method="post" action="{{ url_for('recruiter.upload_logo') }}" enctype="multipart/form-data" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="btn btn-outline btn-sm file-btn">📁 Choose image<input type="file" name="logo" id="logo-input" accept="image/png,image/jpeg,image/gif,image/webp" required hidden></label>
+            <span class="small muted" id="logo-name">PNG, JPG, GIF or WebP, up to 2 MB</span>
+            <button class="btn btn-primary btn-sm" type="submit" data-loading="Uploading...">{{ 'Replace logo' if company.get('logo_file') else 'Upload logo' }}</button>
+          </form>
+          {% if company.get('logo_file') %}
+          <form method="post" action="{{ url_for('recruiter.remove_logo') }}" class="inline" data-confirm="Remove your company logo?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-xs mt" type="submit">Remove logo</button></form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <form class="card form" method="post" action="{{ url_for('recruiter.profile') }}" data-dirty-guard data-company-preview="#company-preview">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>Company information</h3>
+      <label for="company_name">Company name</label>
+      <input id="company_name" name="company_name" required maxlength="100" value="{{ company.get('company_name', '') }}">
+      <label for="about">Company description</label>
+      <textarea id="about" name="about" rows="5" maxlength="1000" data-counter placeholder="What does your company do? Why should people join?">{{ company.get('about', '') }}</textarea>
+      <div class="row">
+        <div><label for="industry">Industry</label>
+          <select id="industry" name="industry" required><option value="">Choose industry</option>
+            {% for i in industries %}<option value="{{ i }}" {{ 'selected' if company.get('industry') == i }}>{{ i }}</option>{% endfor %}</select></div>
+        <div><label for="company_size">Company size</label>
+          <select id="company_size" name="company_size"><option value="">Choose size</option>
+            {% for sz in sizes %}<option {{ 'selected' if company.get('company_size') == sz }}>{{ sz }}</option>{% endfor %}</select></div>
+      </div>
+      <label for="website">Website <small>(optional)</small></label>
+      <input id="website" name="website" type="url" maxlength="200" placeholder="https://" value="{{ company.get('website', '') }}">
+
+      <h3 class="mt">Contact</h3>
+      <div class="row">
+        <div><label for="company_email">Contact email</label>
+          <input id="company_email" name="company_email" type="email" required value="{{ company.get('company_email', '') }}"></div>
+        <div><label for="company_phone">Phone <small>(optional)</small></label>
+          <input id="company_phone" name="company_phone" type="tel" maxlength="20" placeholder="+92 51 1234567" value="{{ company.get('company_phone', company.get('phone', '')) }}"></div>
+      </div>
+      <div class="row">
+        <div><label for="location">Location <small>(city)</small></label>
+          <input id="location" name="location" maxlength="80" placeholder="e.g. Islamabad" value="{{ company.get('location', '') }}"></div>
+        <div><label for="designation">Your designation</label>
+          <input id="designation" name="designation" required maxlength="80" value="{{ company.get('designation', '') }}"></div>
+      </div>
+      <label for="address">Company address <small>(optional)</small></label>
+      <input id="address" name="address" maxlength="200" value="{{ company.get('address', '') }}">
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" data-loading="Saving...">{{ 'Save and continue' if setup else 'Save Changes' }}</button>
+        {% if setup %}<a href="{{ url_for('recruiter.new_job') }}">Skip for now and post a job</a>{% endif %}
+      </div>
+    </form>
+  </div>
+
+  <aside class="preview-col">
+    <p class="small muted preview-label">Live preview</p>
+    <div class="card company-preview" id="company-preview">
+      <div class="cp-banner"></div>
+      <div class="cp-body">
+        {% if company.get('logo_file') %}<img class="co-logo co-logo-lg cp-logo" src="{{ url_for('public.company_logo', company_id=g.user['id']) }}?v={{ company['logo_file'] }}" alt="">
+        {% else %}<span class="co-logo co-logo-lg co-initial cp-logo" data-p="initial">{{ (company.get('company_name') or 'C')[:1]|upper }}</span>{% endif %}
+        <h3 data-p="company_name">{{ company.get('company_name') or 'Company name' }}</h3>
+        <p class="muted small"><span data-p="industry">{{ company.get('industry') or 'Industry' }}</span> &middot; <span data-p="company_size">{{ company.get('company_size') or 'Size' }}</span></p>
+        <p class="small" data-p="about">{{ company.get('about') or 'Your company description appears here.' }}</p>
+        <ul class="cp-facts small">
+          <li>📍 <span data-p="location">{{ company.get('location') or '-' }}</span></li>
+          <li>✉ <span data-p="company_email">{{ company.get('company_email') or '-' }}</span></li>
+          <li>☎ <span data-p="company_phone">{{ company.get('phone') or '-' }}</span></li>
+          <li>🌐 <span data-p="website">{{ company.get('website') or '-' }}</span></li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

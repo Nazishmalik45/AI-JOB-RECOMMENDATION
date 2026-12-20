@@ -1,0 +1,56 @@
+{# Page 20 applicant card. Needs p (recruiter_service.applicants row). #}
+{% set here = request.full_path.rstrip('?') %}
+<article class="card applicant-card" id="app-{{ p['application_id'] }}">
+  <div class="ap-head">
+    {% if p['picture'] %}<img class="ap-photo" src="{{ url_for('recruiter.applicant_picture', application_id=p['application_id']) }}" alt="Photo of {{ p['name'] }}" loading="lazy">
+    {% else %}<span class="ap-photo ap-initial" aria-hidden="true">{{ p['name'][:1]|upper }}</span>{% endif %}
+    <div class="grow">
+      <h3><a href="{{ url_for('recruiter.candidate', application_id=p['application_id']) }}">{{ p['name'] }}</a>
+        <span class="badge badge-{{ p['status']|lower|replace(' ', '-') }}">{{ p['status'] }}</span>
+        {% if p['notes'] %}<span class="mini-tag" title="Recruiter notes">📝 {{ p['notes'] }}</span>{% endif %}</h3>
+      <p class="muted small">{% if p['headline'] %}{{ p['headline'] }} &middot; {% endif %}{% if p['city'] %}📍 {{ p['city'] }} &middot; {% endif %}Applied {{ p['applied_at'][:10] }}{% if show_job %} for <a href="{{ url_for('recruiter.applicants', job_id=p['job_id']) }}">{{ p['job_title'] }}</a>{% endif %}</p>
+    </div>
+    <div class="ai-match" title="AI match: decision support, not a hiring decision">
+      <div class="ring ring-sm" style="--pct: {{ p['match'] }}"><span class="ring-n">{{ '%g'|format(p['match']|round(0)) }}%</span></div>
+      <small>{{ p['match_label'] }}</small>
+    </div>
+  </div>
+  <div class="ap-facts">
+    <span>🎓 <b>{{ education_levels.get(p['education'], 'Not given') }}</b></span>
+    <span>💼 <b>{{ '%g'|format(p['experience'] or 0) }} yr</b> experience</span>
+    <span>📄 {% if p['resume_file'] %}<a href="{{ url_for('recruiter.applicant_resume', application_id=p['application_id']) }}">Resume</a>{% else %}<span class="muted">No resume shared</span>{% endif %}</span>
+    {% if p['next_interview'] %}<span class="interview-line">📅 {{ p['next_interview']['scheduled_at'] }} &middot; {{ p['next_interview']['interview_type'] }}</span>{% endif %}
+  </div>
+  <div class="skills"><strong>Matches:</strong> {% for s in p['matched'] %}<span class="pill ok">✓ {{ s }}</span>{% else %}<em class="muted">none of the required skills</em>{% endfor %}
+    {% for s in p['missing'] %}<span class="pill miss">✕ {{ s }}</span>{% endfor %}</div>
+  {% set extra = p['skills']|rejectattr('0', 'in', p['matched'])|list %}
+  {% if extra %}<div class="skills small"><strong>Other skills:</strong> {% for name, level in extra[:10] %}<span class="pill" title="{{ level }}">{{ name }}</span>{% endfor %}{% if extra|length > 10 %}<span class="muted">+{{ extra|length - 10 }} more</span>{% endif %}</div>{% endif %}
+  <div class="row-actions ap-actions">
+    <a class="btn btn-primary btn-sm" href="{{ url_for('recruiter.candidate', application_id=p['application_id']) }}">👤 View profile</a>
+    {% if p['resume_file'] %}<a class="btn btn-outline btn-sm" href="{{ url_for('recruiter.applicant_resume', application_id=p['application_id'], view=1) }}" target="_blank" rel="noopener">📄 View resume</a>{% endif %}
+    {% if p['status'] not in ('Shortlisted', 'Interview', 'Offered') %}
+    <form method="post" class="inline" action="{{ url_for('recruiter.set_status', application_id=p['application_id']) }}" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="status" value="Shortlisted">
+      <button class="btn btn-outline btn-sm" type="submit">⭐ Shortlist</button></form>{% endif %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('recruiter.new_interview', application=p['application_id'], next=here) }}">📅 Schedule interview</a>
+    {% if p['status'] != 'Rejected' %}
+    <form method="post" class="inline" action="{{ url_for('recruiter.set_status', application_id=p['application_id']) }}" data-ajax data-confirm="Reject {{ p['name'] }}'s application? They will be notified.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="status" value="Rejected">
+      <button class="btn btn-danger btn-sm" type="submit">✕ Reject</button></form>{% endif %}
+    <form method="post" action="{{ url_for('recruiter.set_status', application_id=p['application_id']) }}" class="inline-form status-select" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}">
+      <label class="sr-only" for="st{{ p['application_id'] }}">Update status</label>
+      <select id="st{{ p['application_id'] }}" name="status">{% for s in statuses %}<option {{ 'selected' if s == p['status'] }}>{{ s }}</option>{% endfor %}</select>
+      <button class="btn btn-outline btn-sm" type="submit">Update status</button>
+    </form>
+  </div>
+  <details class="ap-note">
+    <summary>📝 Add recruiter note</summary>
+    <form method="post" action="{{ url_for('recruiter.add_note', application_id=p['application_id']) }}" class="note-form" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}">
+      <label class="sr-only" for="nt{{ p['application_id'] }}">Note</label>
+      <textarea id="nt{{ p['application_id'] }}" name="note" rows="2" maxlength="2000" required placeholder="Private note, e.g. strong SQL, ask about notice period"></textarea>
+      <button class="btn btn-primary btn-sm" type="submit">Save note</button>
+    </form>
+  </details>
+</article>

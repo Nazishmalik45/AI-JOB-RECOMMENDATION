@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import password_field %}
+{% block title %}Sign Up - JobNexa AI{% endblock %}
+{% block content %}
+<section class="section auth-wrap"><div class="container auth-split auth-wide">
+  <aside class="auth-art" aria-hidden="true">
+    <img class="auth-logo" src="{{ url_for('static', filename='img/jobnexa-logo.png') }}" alt="">
+    <img class="auth-illus" src="{{ url_for('static', filename='img/illus-auth.svg') }}" alt="">
+    <h2>Start your smarter job search</h2><p>Create a free account. Job seekers get AI matches; recruiters get skill-ranked candidates.</p>
+  </aside>
+  <div class="auth-form-col">
+  <form class="card form" method="post" action="{{ url_for('auth.register') }}" data-auth-form novalidate>
+    <h1>Create your account</h1>
+    <p class="muted">Join JobNexa AI to get AI-matched jobs, or to post jobs and find talent.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% set chosen = form.get('role', 'student') %}
+    {% if chosen == 'seeker' %}{% set chosen = 'student' %}{% endif %}
+    <label id="role-label">I am registering as</label>
+    <div class="role-pick role-pick-3" role="radiogroup" aria-labelledby="role-label">
+      <label class="role-option"><input type="radio" name="role" value="student" {{ 'checked' if chosen == 'student' }}>
+        <span><strong>Student / Fresh Graduate</strong><small>Looking for a first job or internship</small></span></label>
+      <label class="role-option"><input type="radio" name="role" value="experienced" {{ 'checked' if chosen == 'experienced' }}>
+        <span><strong>Experienced Job Seeker</strong><small>Looking for the next step in my career</small></span></label>
+      <label class="role-option"><input type="radio" name="role" value="recruiter" {{ 'checked' if chosen == 'recruiter' }}>
+        <span><strong>Recruiter / Employer</strong><small>Post jobs and manage applicants</small></span></label>
+    </div>
+
+    <h2 class="form-section">Account information</h2>
+    <label for="name">Full name</label>
+    <input id="name" name="name" required maxlength="80" autocomplete="name" data-validate="name" aria-describedby="name-error" value="{{ form.get('name', '') }}">
+    <small class="field-msg" id="name-error" role="alert"></small>
+
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" required autocomplete="email" data-validate="email"
+           data-check-url="{{ url_for('auth.check_email') }}" aria-describedby="email-error" value="{{ form.get('email', '') }}">
+    <small class="field-msg" id="email-error" role="alert"></small>
+
+    <label for="phone">Phone number <small>(optional)</small></label>
+    <input id="phone" name="phone" type="tel" maxlength="20" autocomplete="tel" data-validate="phone" placeholder="+92 300 1234567" aria-describedby="phone-error" value="{{ form.get('phone', '') }}">
+    <small class="field-msg" id="phone-error" role="alert"></small>
+
+    {{ password_field('password', 'password', 'Password', 'new-password', strength=True, hint='(min. 8 characters, letters and numbers)') }}
+    {{ password_field('confirm', 'confirm', 'Confirm password', 'new-password', match='password') }}
+
+    <div id="recruiter-fields" data-recruiter-fields hidden>
+      <h2 class="form-section">Company details</h2>
+      <p class="muted small">Recruiters tell us about their company. You can edit this later in your Company Profile.</p>
+      <label for="company_name">Company name</label>
+      <input id="company_name" name="company_name" maxlength="100" data-validate="required" aria-describedby="company_name-error" value="{{ form.get('company_name', '') }}">
+      <small class="field-msg" id="company_name-error" role="alert"></small>
+
+      <label for="company_email">Company email</label>
+      <input id="company_email" name="company_email" type="email" data-validate="email" aria-describedby="company_email-error" value="{{ form.get('company_email', '') }}">
+      <small class="field-msg" id="company_email-error" role="alert"></small>
+
+      <div class="row">
+        <div>
+          <label for="industry">Industry</label>
+          <select id="industry" name="industry" data-validate="required" aria-describedby="industry-error">
+            <option value="">Choose industry</option>
+            {% for i in industries %}<option value="{{ i }}" {{ 'selected' if form.get('industry') == i }}>{{ i }}</option>{% endfor %}
+          </select>
+          <small class="field-msg" id="industry-error" role="alert"></small>
+        </div>
+        <div>
+          <label for="designation">Your designation</label>
+          <input id="designation" name="designation" maxlength="80" placeholder="e.g. HR Manager" data-validate="required" aria-describedby="designation-error" value="{{ form.get('designation', '') }}">
+          <small class="field-msg" id="designation-error" role="alert"></small>
+        </div>
+      </div>
+    </div>
+
+    <label class="check terms">
+      <input id="accept_terms" type="checkbox" name="accept_terms" value="1" required {{ 'checked' if form.get('accept_terms') }} aria-describedby="accept_terms-error">
+      <span>I agree to the <a href="{{ url_for('public.terms') }}" target="_blank" rel="noopener">Terms and Conditions</a> and
+      <a href="{{ url_for('public.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+    </label>
+    <small class="field-msg" id="accept_terms-error" role="alert"></small>
+
+    <button class="btn btn-primary btn-block" type="submit" data-loading="Creating your account...">Sign Up</button>
+    <p class="muted center">Already registered? <a href="{{ url_for('auth.login') }}">Login</a></p>
+  </form>
+</div></div></section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

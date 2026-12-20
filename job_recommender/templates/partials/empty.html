@@ -1,0 +1,9 @@
+{# Page 31 empty states. Usage: {% from "partials/empty.html" import empty with context %}{{ empty('No saved jobs yet', 'Text', [('Label', url)]) }} #}
+{% macro empty(title, text, actions=[], art='illus-empty.svg') %}
+<div class="card empty-state" role="status">
+  <img class="empty-art" src="{{ url_for('static', filename='img/' ~ art) }}" alt="">
+  <h3>{{ title }}</h3>
+  <p class="muted">{{ text }}</p>
+  {% if actions %}<div class="center-flex">{% for label, href in actions %}<a class="btn {{ 'btn-primary' if loop.first else 'btn-outline' }} btn-sm" href="{{ href }}">{{ label }}</a>{% endfor %}</div>{% endif %}
+</div>
+{% endmacro %}

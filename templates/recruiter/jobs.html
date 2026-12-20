@@ -1,0 +1,64 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}Manage Jobs - JobNexa AI{% endblock %}
+{% block rcontent %}
+{% set here = request.full_path.rstrip('?') %}
+<div class="row-between page-title">
+  <div><h1>Manage Jobs</h1><p class="muted">Every job you have posted. Search, filter and act on them from one place.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('recruiter.new_job') }}">➕ Post New Job</a>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Filter by status">
+  <a class="tab {{ 'active' if not status }}" href="{{ url_for('recruiter.manage_jobs', q=q or None, sort=sort) }}">All <span>{{ counts.values()|sum }}</span></a>
+  {% for key, label in labels.items() %}<a class="tab {{ 'active' if status == key }}" href="{{ url_for('recruiter.manage_jobs', status=key, q=q or None, sort=sort) }}">{{ label }} <span>{{ counts.get(key, 0) }}</span></a>{% endfor %}
+</div>
+
+<form class="filters-panel card toolbar" method="get" action="{{ url_for('recruiter.manage_jobs') }}">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <div class="tb-search"><span aria-hidden="true">🔍</span><input type="search" name="q" value="{{ q }}" placeholder="Search by job title, category or location" aria-label="Search jobs"></div>
+  <label class="tb-sort">Sort by
+    <select name="sort" aria-label="Sort jobs">
+      {% for k, v in [('newest', 'Newest first'), ('oldest', 'Oldest first'), ('deadline', 'Deadline (soonest)'), ('applicants', 'Most applicants'), ('title', 'Title A-Z')] %}
+      <option value="{{ k }}" {{ 'selected' if sort == k }}>{{ v }}</option>{% endfor %}
+    </select></label>
+</form>
+
+{% if jobs %}
+<div class="table-wrap jobs-table-wrap">
+  <table class="jobs-table">
+    <thead><tr><th>Job Title</th><th>Posted Date</th><th>Deadline</th><th>Status</th><th>Applicants</th><th class="th-actions">Actions</th></tr></thead>
+    <tbody>
+    {% for j in jobs %}
+      {% set expired = j['application_deadline'] and j['application_deadline'] < today %}
+      <tr>
+        <td data-label="Job Title"><a class="jt" href="{{ url_for('recruiter.preview_job', job_id=j['id']) }}">{{ j['title'] }}</a>
+          <small class="muted d-block">{{ j['category'] }} &middot; {{ j['location'] or j['work_mode'] }} &middot; 👁 {{ j['views'] or 0 }}</small>
+          {% if j['status'] == 'changes_requested' and j['review_note'] %}<small class="warn-text d-block">↩ {{ j['review_note'] }}</small>{% endif %}</td>
+        <td data-label="Posted">{{ j['created_at'][:10] }}</td>
+        <td data-label="Deadline">{% if j['application_deadline'] %}<span class="{{ 'warn-text' if expired }}">{{ j['application_deadline'] }}{% if expired %} (passed){% endif %}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+        <td data-label="Status"><span class="status-pill st-{{ j['status'] }}">{{ labels[j['status']] }}</span></td>
+        <td data-label="Applicants"><a class="app-count" href="{{ url_for('recruiter.applicants', job_id=j['id']) }}"><b>{{ j['applicants'] }}</b>{% if j['new_applicants'] %} <span class="nav-badge" title="New, not yet reviewed">{{ j['new_applicants'] }} new</span>{% endif %}</a></td>
+        <td data-label="Actions" class="row-actions">
+          <a class="btn btn-outline btn-xs" href="{{ url_for('recruiter.preview_job', job_id=j['id']) }}" title="View job">👁 View</a>
+          <a class="btn btn-outline btn-xs" href="{{ url_for('recruiter.edit_job', job_id=j['id']) }}" title="Edit job details">✏️ Edit</a>
+          <a class="btn btn-outline btn-xs" href="{{ url_for('recruiter.applicants', job_id=j['id']) }}" title="View applicants">👥 Applicants</a>
+          {% if j['status'] == 'published' %}
+          <form method="post" class="inline" action="{{ url_for('recruiter.toggle_job', job_id=j['id']) }}" data-ajax data-confirm="Close “{{ j['title'] }}”? It will stop accepting applications."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-xs">🔒 Close</button></form>
+          {% elif j['status'] == 'closed' %}
+          <form method="post" class="inline" action="{{ url_for('recruiter.toggle_job', job_id=j['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-xs">🔓 Reopen</button></form>
+          {% elif j['status'] in ('draft', 'changes_requested') %}
+          <form method="post" class="inline" action="{{ url_for('recruiter.submit_job', job_id=j['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary btn-xs">🚀 Submit</button></form>
+          {% endif %}
+          {% if j['status'] == 'draft' %}
+          <form method="post" class="inline" action="{{ url_for('recruiter.delete_job', job_id=j['id']) }}" data-ajax data-confirm="Delete the draft “{{ j['title'] }}”?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-danger btn-xs">🗑 Delete draft</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small muted">{{ jobs|length }} job{{ 's' if jobs|length != 1 }} shown. Closed jobs can be reopened at any time; drafts can be deleted here; other jobs can be deleted from their View page.</p>
+{% else %}
+<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No jobs here yet</h3><p class="muted">{{ 'Try another tab or search.' if status or q else 'Post your first job to start finding candidates.' }}</p><a class="btn btn-primary" href="{{ url_for('recruiter.new_job') }}">Post a Job</a></div>
+{% endif %}
+{% endblock %}

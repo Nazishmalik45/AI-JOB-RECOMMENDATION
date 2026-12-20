@@ -1,0 +1,37 @@
+{% extends "admin/layout.html" %}
+{% block title %}Learning Resources - JobNexa AI{% endblock %}
+{% block acontent %}
+{% set here = request.full_path.rstrip('?') %}
+<div class="row-between page-title"><div><h1>Manage Learning Resources</h1>
+  <p class="muted">Courses, tutorials and docs the system recommends for missing skills. {{ counts[0] }} total &middot; {{ counts[1] or 0 }} active &middot; {{ counts[2] or 0 }} broken links &middot; {{ counts[3] or 0 }} unchecked.</p></div>
+  <div class="row-actions"><form method="post" action="{{ url_for('admin_tools.verify_batch') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline" data-loading="Checking links...">🔗 Verify 15 links</button></form>
+    <a class="btn btn-primary" href="{{ url_for('admin_tools.new_resource') }}">➕ Add Resource</a></div></div>
+<form class="filters-panel card applicant-filters" method="get"><div class="fgrid fgrid-4">
+  <div><label for="rq">Search</label><input id="rq" type="search" name="q" value="{{ f.get('q', '') }}" placeholder="Title, platform..."></div>
+  <div><label for="rs">Skill</label><select id="rs" name="skill"><option value="">All skills</option>{% for s in skills %}<option {{ 'selected' if f.get('skill') == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label for="rst">Status</label><select id="rst" name="status"><option value="">Any</option><option value="active" {{ 'selected' if f.get('status') == 'active' }}>Active</option><option value="inactive" {{ 'selected' if f.get('status') == 'inactive' }}>Inactive</option></select></div>
+  <div><label for="rl">Link</label><select id="rl" name="link"><option value="">Any</option>{% for l in ['OK', 'Broken', 'Unchecked'] %}<option {{ 'selected' if f.get('link') == l }}>{{ l }}</option>{% endfor %}</select></div>
+</div></form>
+{% if resources %}
+<div class="table-wrap"><table class="jobs-table">
+  <thead><tr><th>Resource Title</th><th>Skill</th><th>Type / Platform</th><th>Level / Duration</th><th>Free / Paid</th><th>Link</th><th>Status</th><th class="th-actions">Actions</th></tr></thead>
+  <tbody>{% for r in resources %}
+  <tr class="{{ 'row-off' if not r['is_active'] }}">
+    <td data-label="Title"><a class="jt" href="{{ r['url'] }}" target="_blank" rel="noopener noreferrer">{{ r['title'] }}</a>{% if r['description'] %}<small class="muted d-block">{{ r['description'][:90] }}{{ '…' if r['description']|length > 90 }}</small>{% endif %}{% if r['saves'] %}<small class="muted d-block">★ saved by {{ r['saves'] }}</small>{% endif %}</td>
+    <td data-label="Skill"><a href="{{ url_for('admin_tools.resources', skill=r['skill']) }}">{{ r['skill'] }}</a></td>
+    <td data-label="Type">{{ r['resource_type'] }}<small class="muted d-block">{{ r['platform'] or '-' }}</small></td>
+    <td data-label="Level">{{ r['difficulty'] }}<small class="muted d-block">{{ r['duration'] or '-' }}</small></td>
+    <td data-label="Price">{{ r['price_status'] if r['price_status'] != 'Unknown' else 'Not verified' }}</td>
+    <td data-label="Link"><span class="link-pill lk-{{ r['link_status']|lower }}" title="{{ r['link_checked_at'] }}">{{ {'OK': '✓ Works', 'Broken': '✕ Broken', 'Unchecked': '? Unchecked'}[r['link_status']] }}</span></td>
+    <td data-label="Status">{% if r['is_active'] %}<span class="status-pill st-published">Active</span>{% else %}<span class="status-pill st-draft">Inactive</span>{% endif %}</td>
+    <td data-label="Actions" class="row-actions">
+      <a class="btn btn-outline btn-xs" href="{{ url_for('admin_tools.edit_resource', rid=r['id'], next=here) }}">✏️ Edit</a>
+      <form method="post" class="inline" action="{{ url_for('admin_tools.verify_resource', rid=r['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-xs">🔗 Verify</button></form>
+      <form method="post" class="inline" action="{{ url_for('admin_tools.toggle_resource', rid=r['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-outline btn-xs">{{ '⏸ Deactivate' if r['is_active'] else '▶ Activate' }}</button></form>
+      <form method="post" class="inline" action="{{ url_for('admin_tools.delete_resource', rid=r['id']) }}" data-ajax data-confirm="Delete “{{ r['title'] }}” permanently?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ here }}"><button class="btn btn-danger btn-xs">🗑</button></form>
+    </td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% if pages > 1 %}<nav class="pager">{% for n in range(1, pages + 1) %}{% set _ = page_args.update({'page': n}) %}<a class="btn btn-sm {{ 'btn-primary' if n == page else 'btn-outline' }}" href="?{{ page_args|urlencode }}">{{ n }}</a>{% endfor %}</nav>{% endif %}
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No resources match</h3><a class="btn btn-primary" href="{{ url_for('admin_tools.new_resource', skill=f.get('skill')) }}">Add one</a></div>{% endif %}
+{% endblock %}

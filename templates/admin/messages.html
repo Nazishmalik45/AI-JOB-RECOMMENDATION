@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Messages - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'messages' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <div class="row-between"><h1>Contact messages</h1>
+    <input type="search" class="table-filter" placeholder="Filter messages..." data-filter=".msg-card" aria-label="Filter messages"></div>
+  {% for m in messages %}
+  <article class="card msg-card {{ 'is-unread' if not m['is_read'] }}">
+    <div class="row-between"><strong>{% if not m['is_read'] %}<span class="dot" aria-label="Unread"></span>{% endif %}{{ m['name'] }}{% if m['subject'] %} <span class="tag">{{ m['subject'] }}</span>{% endif %}</strong><span class="muted small">{{ m['created_at'] }}</span></div>
+    <p class="muted small"><a href="mailto:{{ m['email'] }}">{{ m['email'] }}</a></p><p>{{ m['message'] }}</p>
+    <div class="row-actions">
+      <form method="post" class="inline" action="{{ url_for('admin.toggle_message_read', message_id=m['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-xs">{{ 'Mark unread' if m['is_read'] else 'Mark read' }}</button></form>
+      <a class="btn btn-outline btn-xs" href="mailto:{{ m['email'] }}?subject=Re: {{ m['subject'] or 'Your message to JobNexa AI' }}">Reply by email</a>
+      <form method="post" class="inline" action="{{ url_for('admin.delete_message', message_id=m['id']) }}" data-ajax data-confirm="Delete this message?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-xs">Delete</button></form>
+    </div>
+  </article>
+  {% else %}<div class="card empty-state"><div class="empty-icon">📭</div><p>No messages yet.</p></div>{% endfor %}
+</div></section>
+{% endblock %}

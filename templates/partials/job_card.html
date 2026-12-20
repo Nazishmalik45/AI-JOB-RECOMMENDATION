@@ -1,0 +1,28 @@
+{% set is_saved = saved is defined and job['id'] in saved %}
+<article class="card job-card reveal" data-href="{{ url_for('public.job_detail', job_id=job['id']) }}">
+  <div class="job-card-head">
+    {% set logo = logos.get(job['posted_by']) if logos is defined else None %}
+    {% if logo %}<img class="job-icon job-logo" src="{{ url_for('public.company_logo', company_id=job['posted_by']) }}?v={{ logo }}" alt="" loading="lazy">
+    {% else %}<div class="job-icon">{{ category_icons.get(job['category'], '💼') }}</div>{% endif %}
+    <div class="grow">
+      <h3><a href="{{ url_for('public.job_detail', job_id=job['id']) }}">{{ job['title'] }}</a></h3>
+      <p class="muted small">{{ job['company'] or 'Company' }} &middot; {{ job['location'] or 'Location not specified' }}</p>
+    </div>
+    {% if g.user and g.user['role'] == 'seeker' %}
+    <form method="post" class="inline" action="{{ url_for('seeker.toggle_save', job_id=job['id']) }}" data-ajax data-optimistic="save">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+      <button class="heart {{ 'is-saved' if is_saved }}" type="submit" aria-pressed="{{ 'true' if is_saved else 'false' }}"
+              aria-label="{{ 'Remove from saved jobs' if is_saved else 'Save job' }}" title="{{ 'Saved' if is_saved else 'Save job' }}">{{ '♥' if is_saved else '♡' }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if job['salary_max'] %}<p class="salary">PKR {{ '{:,}'.format(job['salary_min']) }} &ndash; {{ '{:,}'.format(job['salary_max']) }} <small>/ month</small></p>{% endif %}
+  <p class="clamp">{{ job['description'] }}</p>
+  <div class="tags">
+    <span class="tag">{{ job['category'] }}</span>
+    <span class="tag tag-gray">{{ education_levels[job['min_education']] }}</span>
+    <span class="tag tag-gray">{{ '%g'|format(job['min_experience']) }}+ yr exp.</span>
+    <span class="tag tag-gray">{{ job['work_mode'] }}</span><span class="tag tag-gray">{{ job['job_type'] }}</span>
+  </div>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('public.job_detail', job_id=job['id']) }}">View details &rarr;</a>
+</article>

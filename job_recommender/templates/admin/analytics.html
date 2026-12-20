@@ -1,0 +1,30 @@
+{% extends "admin/layout.html" %}
+{% block title %}Reports & Analytics - JobNexa AI{% endblock %}
+{% block acontent %}
+<div class="page-title"><h1>Reports &amp; Analytics</h1><p class="muted">System performance from aggregated data only: counts and totals, never names or contact details.</p></div>
+<form class="filters-panel card toolbar" method="get">
+  <input type="hidden" name="report" value="{{ key }}">
+  <label class="tb-sort">From <input type="date" name="from" value="{{ start }}" max="{{ end }}"></label>
+  <label class="tb-sort">To <input type="date" name="to" value="{{ end }}"></label>
+  <div class="row-actions">
+    <a class="btn btn-outline btn-xs" href="?report={{ key }}&from={{ (start) }}&to={{ end }}" data-range="7">Last 7 days</a>
+    <a class="btn btn-outline btn-xs" href="?report={{ key }}" data-range="30">Last 30 days</a>
+    <a class="btn btn-outline btn-xs" href="?report={{ key }}" data-range="365">Last 12 months</a>
+  </div>
+</form>
+<div class="card summary-card">
+  <div class="row-between"><h3>📝 Summary <small class="muted">{{ start }} to {{ end }}</small></h3>
+    <a class="btn btn-outline btn-sm" href="?report={{ key }}&from={{ start }}&to={{ end }}&ai=1" data-loading="Writing...">✨ Generate AI summary{{ '' if gem_ok else ' (Gemini off)' }}</a></div>
+  {% if ai_text %}<div class="ai-answer"><span class="ai-badge">✨ Gemini</span><p class="prewrap">{{ ai_text }}</p></div>{% endif %}
+  <ul class="summary-list">{% for l in summary %}<li>{{ l }}</li>{% endfor %}</ul>
+</div>
+<div class="tabs report-tabs">{% for k, label in reports.items() %}<a class="tab {{ 'active' if k == key }}" href="?report={{ k }}&from={{ start }}&to={{ end }}">{{ label }}</a>{% endfor %}</div>
+<div class="card">
+  <div class="row-between"><h2>{{ reports[key] }}</h2><a class="btn btn-primary btn-sm" href="{{ url_for('admin_tools.analytics_csv', key=key, **{'from': start, 'to': end}) }}">⬇ Download CSV</a></div>
+  <div class="totals">{% for k, v in report['totals'].items() %}<span class="total-pill"><b>{{ v }}</b> {{ k }}</span>{% endfor %}</div>
+  <div class="viz-root"><div class="chart" data-chart='{{ report['chart']|tojson }}'></div></div>
+  <details class="chart-table" {{ 'open' if report['chart']['type'] == 'hbar' }}><summary>Full report table ({{ report['rows']|length }} rows)</summary>
+    <div class="table-wrap"><table class="jobs-table"><thead><tr>{% for c in report['columns'] %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in report['rows'] %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ report['columns']|length }}" class="muted">No data in this date range.</td></tr>{% endfor %}</tbody></table></div></details>
+</div>
+{% endblock %}

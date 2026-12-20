@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} - JobNexa AI{% endblock %}
+{% block content %}
+{% set info = {
+  404: ('🧭', 'Page not found', 'The page you are looking for does not exist, was moved, or the job was closed.'),
+  403: ('🔒', 'Unauthorized access', 'Your account does not have permission to open this page. If you think this is a mistake, sign in with the right account or contact support.'),
+  500: ('🛠', 'Server error', 'Something went wrong on our side. The problem was recorded, and nothing you saved was lost. Please try again in a moment.'),
+  503: ('⏸', 'Temporarily unavailable', 'This part of JobNexa AI is paused right now. Please try again later.'),
+  400: ('⚠️', 'Something was wrong with that request', detail or 'Please go back and try again.'),
+  413: ('📦', 'File too large', detail),
+  429: ('⏳', 'Too many requests', 'Please wait a minute and try again.'),
+}.get(code, ('⚠️', title, detail)) %}
+<section class="section error-page"><div class="container narrow center">
+  {% if code == 404 %}<img class="error-art" src="{{ url_for('static', filename='img/illus-404.svg') }}" alt="">
+  {% else %}<div class="error-emoji" aria-hidden="true">{{ info[0] }}</div>{% endif %}
+  <p class="big-code">{{ code }}</p>
+  <h1>{{ info[1] }}</h1>
+  <p class="muted">{{ info[2] }}</p>
+  <p class="center-flex">
+    <a class="btn btn-primary" href="{{ url_for('public.home') }}">🏠 Return home</a>
+    {% if code == 403 and not g.user %}<a class="btn btn-outline" href="{{ url_for('auth.login', next=request.path) }}">Sign in</a>
+    {% elif code == 500 %}<a class="btn btn-outline" href="javascript:location.reload()">↻ Try again</a>
+    {% else %}<a class="btn btn-outline" href="{{ url_for('public.jobs') }}">Browse jobs</a>{% endif %}
+    <a class="btn btn-outline" href="{{ url_for('public.contact', type='issue', subject='Error ' ~ code ~ ' on ' ~ request.path) }}">Report a problem</a>
+  </p>
+</div></section>
+{% endblock %}

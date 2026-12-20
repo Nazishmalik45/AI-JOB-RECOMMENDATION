@@ -1,0 +1,18 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}Notifications - JobNexa AI{% endblock %}
+{% block rcontent %}
+<div class="row-between page-title"><h1>Notifications</h1>
+  {% if unread_total %}<form method="post" action="{{ url_for('recruiter.read_all_notifications') }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm">Mark all as read</button></form>{% endif %}</div>
+<div class="tabs"><a class="tab {{ 'active' if not unread_only }}" href="{{ url_for('recruiter.notifications') }}">All</a><a class="tab {{ 'active' if unread_only }}" href="{{ url_for('recruiter.notifications', filter='unread') }}">Unread <span>{{ unread_total }}</span></a></div>
+{% for n in notifications %}
+<article class="card notif {{ 'is-unread msg-card' if not n['is_read'] else 'msg-card' }}">
+  <div class="row-between"><strong>{% if not n['is_read'] %}<span class="dot"></span>{% endif %}{{ {'new_applicant': '👤', 'job_review': '📝', 'interview_reminder': '📅'}.get(n['kind'], '🔔') }} {{ n['title'] }}</strong><span class="muted small">{{ n['created_at'][:16] }}</span></div>
+  <p class="small">{{ n['body'] }}</p>
+  <div class="row-actions">
+    {% if n['link'] %}<a class="btn btn-outline btn-xs" href="{{ n['link'] }}">Open</a>{% endif %}
+    {% if not n['is_read'] %}<form method="post" class="inline" action="{{ url_for('recruiter.read_notification', notif_id=n['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-xs">Mark read</button></form>{% endif %}
+    <form method="post" class="inline" action="{{ url_for('recruiter.delete_notification', notif_id=n['id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-xs">Delete</button></form>
+  </div>
+</article>
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><p class="muted">No notifications yet. You will be told about new applicants, review results and upcoming interviews.</p></div>{% endfor %}
+{% endblock %}

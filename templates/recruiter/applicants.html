@@ -1,0 +1,46 @@
+{% extends "recruiter/layout.html" %}
+{% block title %}{{ page_title }} - JobNexa AI{% endblock %}
+{% block rcontent %}
+<div class="page-title">
+  {% if job %}<p class="small"><a href="{{ url_for('recruiter.manage_jobs') }}">&larr; Manage Jobs</a></p>{% endif %}
+  <h1>{{ page_title }}</h1>
+  <p class="muted">{{ 'Candidates you shortlisted. Schedule interviews or update their status.' if mode == 'shortlist' else 'Review candidates, compare their AI match and move them through your hiring pipeline.' }}</p>
+</div>
+
+<div class="ai-note" role="note">🤖 <b>AI candidate matching is decision support.</b> The match % compares each profile with this job's requirements (skills and proficiency, education, experience, projects, interests and preferences). It never rejects or hires anyone by itself; please review every profile.</div>
+
+{% if mode != 'shortlist' %}
+<div class="tabs status-tabs">
+  {% set base = request.args.to_dict() %}{% set _ = base.pop('status', None) %}{% set _ = base.pop('page', None) %}
+  <a class="tab {{ 'active' if not f['status'] }}" href="{{ request.path }}?{{ base|urlencode }}">All <span>{{ counts.values()|sum }}</span></a>
+  {% for s in statuses %}{% set _ = base.update({'status': s}) %}<a class="tab {{ 'active' if f['status'] == s }}" href="{{ request.path }}?{{ base|urlencode }}">{{ s }} <span>{{ counts.get(s, 0) }}</span></a>{% endfor %}
+</div>
+{% endif %}
+
+<form class="filters-panel card applicant-filters" method="get" action="{{ request.path }}">
+  {% if f['status'] and mode != 'shortlist' %}<input type="hidden" name="status" value="{{ f['status'] }}">{% endif %}
+  <div class="fgrid fgrid-4">
+    <div><label for="f-q">Search</label><input id="f-q" type="search" name="q" value="{{ f['q'] }}" placeholder="Name or job"></div>
+    {% if not job %}<div><label for="f-job">Job</label><select id="f-job" name="job"><option value="">All jobs</option>{% for j in my_jobs %}<option value="{{ j['id'] }}" {{ 'selected' if f['job'] == j['id'] }}>{{ j['title'] }}</option>{% endfor %}</select></div>{% endif %}
+    <div><label for="f-sort">Sort by</label><select id="f-sort" name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f['sort'] == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label for="f-match">Minimum match</label><select id="f-match" name="min_match"><option value="">Any</option>{% for v in [40, 50, 60, 70, 80] %}<option value="{{ v }}" {{ 'selected' if f['min_match'] == v }}>{{ v }}%+</option>{% endfor %}</select></div>
+    <div><label for="f-edu">Education</label><select id="f-edu" name="education"><option value="">Any</option>{% for k, v in education_levels.items() %}<option value="{{ k }}" {{ 'selected' if f['education'] == k }}>{{ v }} or above</option>{% endfor %}</select></div>
+    <div><label for="f-skill">Has skill</label><input id="f-skill" name="skill" list="skill-opts" value="{{ f['skill'] }}" placeholder="e.g. python"><datalist id="skill-opts">{% for s in skill_options %}<option value="{{ s }}">{% endfor %}</datalist></div>
+    <div><label for="f-exp">Experience</label><select id="f-exp" name="min_exp"><option value="">Any</option>{% for v in [1, 2, 3, 5] %}<option value="{{ v }}" {{ 'selected' if f['min_exp'] == v }}>{{ v }}+ years</option>{% endfor %}</select></div>
+    <div><label for="f-from">Applied from</label><input id="f-from" type="date" name="date_from" value="{{ f['date_from'] }}"></div>
+    <div><label for="f-to">Applied to</label><input id="f-to" type="date" name="date_to" value="{{ f['date_to'] }}"></div>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary btn-sm" type="submit">Apply filters</button><a class="btn btn-outline btn-sm" href="{{ request.path }}">Clear filters</a></div>
+</form>
+
+<p class="muted small">{{ total }} candidate{{ 's' if total != 1 }}{% if pages > 1 %} &middot; page {{ page }} of {{ pages }}{% endif %}</p>
+{% for p in people %}{% set show_job = not job %}{% include "recruiter/_applicant_card.html" %}
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><h3>No candidates match</h3><p class="muted">{{ 'Nobody is shortlisted yet.' if mode == 'shortlist' else 'Try clearing filters. New applications appear here as soon as people apply.' }}</p></div>{% endfor %}
+
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% for n in range(1, pages + 1) %}{% set _ = page_args.update({'page': n}) %}
+  <a class="btn btn-sm {{ 'btn-primary' if n == page else 'btn-outline' }}" href="{{ request.path }}?{{ page_args|urlencode }}">{{ n }}</a>{% endfor %}
+</nav>
+{% endif %}
+{% endblock %}

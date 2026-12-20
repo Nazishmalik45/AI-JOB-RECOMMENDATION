@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Help Center - JobNexa AI{% endblock %}
+{% block content %}
+<section class="page-head" data-particles><div class="container"><h1>Help Center</h1><p class="lead">Quick answers to common questions.</p></div></section>
+<section class="section"><div class="container narrow">
+  <details class="card faq"><summary>How do I get job recommendations?</summary><p>Create a job seeker account, complete your profile (at least one skill), then open Recommendations from your dashboard.</p></details>
+  <details class="card faq"><summary>What does the match percentage mean?</summary><p>It combines how many of a job's required skills you have, how similar your skill set is to the job (KNN), and whether your education, experience and interests fit.</p></details>
+  <details class="card faq"><summary>How do I close my skill gap?</summary><p>Each recommendation lists missing skills with learning resources. More options are on the <a href="{{ url_for('public.resources') }}">Career Resources</a> page.</p></details>
+  <details class="card faq"><summary>How do recruiters post jobs?</summary><p>Register as a recruiter, open your dashboard and choose Post a job. Add the required skills so the AI can match candidates.</p></details>
+  <details class="card faq"><summary>I forgot my password.</summary><p>Password reset by email is not part of this demo. Please <a href="{{ url_for('public.contact') }}">contact us</a>.</p></details>
+</div></section>
+{% endblock %}

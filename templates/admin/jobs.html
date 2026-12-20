@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Manage Jobs - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'jobs' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <div class="row-between"><h1>All jobs</h1><input type="search" class="table-filter" placeholder="Search jobs..." data-filter="#jobs-table tbody tr" aria-label="Search jobs"></div>
+  <div class="table-wrap"><table id="jobs-table" class="sortable">
+    <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Posted by</th><th>Applicants</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>{% for j in jobs %}
+      <tr><td>{{ j['id'] }}</td><td><a href="{{ url_for('public.job_detail', job_id=j['id']) }}">{{ j['title'] }}</a></td>
+        <td>{{ j['category'] }}</td><td>{{ j['poster'] or '-' }}</td><td>{{ j['applicants'] }}</td>
+        <td><span class="status-pill st-{{ j['status'] }}">{{ {'draft': 'Draft', 'pending_review': 'Pending Review', 'changes_requested': 'Changes Requested', 'published': 'Active', 'closed': 'Closed'}[j['status']] }}</span></td>
+        <td class="row-actions">
+          {% if j['status'] in ('published', 'closed') %}<form method="post" action="{{ url_for('admin.toggle_job', job_id=j['id']) }}" class="inline" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-xs">{{ 'Close' if j['status'] == 'published' else 'Reopen' }}</button></form>
+          {% elif j['status'] == 'pending_review' %}<a class="btn btn-primary btn-xs" href="{{ url_for('admin.reviews') }}">Review</a>{% endif %}
+          <form method="post" action="{{ url_for('admin.delete_job', job_id=j['id']) }}" class="inline" data-confirm="Delete this job permanently?" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-xs">Delete</button></form>
+        </td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div></section>
+{% endblock %}

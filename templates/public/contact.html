@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Contact Us - JobNexa AI{% endblock %}
+{% block content %}
+<section class="page-head" data-particles><div class="container"><h1>Contact Us</h1><p class="lead">Questions, feedback or bug reports? Send us a message.</p></div></section>
+<section class="section"><div class="container narrow">
+  <form class="card form" method="post" action="{{ url_for('public.contact') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="name">Your name</label>
+    <input id="name" name="name" required maxlength="80" value="{{ form.get('name', '') }}">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required maxlength="120" value="{{ form.get('email', '') }}">
+    <label for="subject">Subject <small>(optional)</small></label>
+    <select id="subject" name="subject">
+      {% for sub in ['General question', 'Feedback', 'Bug report', 'Account help', 'Recruiter enquiry'] %}
+      <option {{ 'selected' if form.get('subject') == sub }}>{{ sub }}</option>{% endfor %}
+    </select>
+    <label for="message">Message</label>
+    <textarea id="message" name="message" rows="5" required minlength="10" maxlength="2000" data-counter>{{ form.get('message', '') }}</textarea>
+    <button class="btn btn-primary" type="submit" data-loading="Sending...">Send message</button>
+  </form>
+</div></section>
+{% endblock %}

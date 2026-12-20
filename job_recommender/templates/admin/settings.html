@@ -1,0 +1,68 @@
+{% extends "admin/layout.html" %}
+{% block title %}Admin Settings - JobNexa AI{% endblock %}
+{% macro field(key) %}{% set m = meta[key] %}
+  {% if m[0] is sameas true or m[0] is sameas false %}
+  <label class="pref-row"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if s[key] }}><span><strong>{{ m[2] }}</strong><small class="muted">{{ m[3] }}</small></span></label>
+  {% else %}
+  <label for="{{ key }}">{{ m[2] }} <small class="muted">{{ m[3] }}</small></label>
+  <input id="{{ key }}" name="{{ key }}" value="{{ s[key] }}" {{ 'type=number' if m[0] is number }}>
+  {% endif %}
+{% endmacro %}
+{% block acontent %}
+<div class="page-title"><h1>Settings</h1><p class="muted">Platform configuration, notifications, security and admin accounts. Changes apply immediately and are recorded in the change log.</p></div>
+<div class="grid grid-2 settings-grid">
+  <form class="card form" method="post" id="platform"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="platform">
+    <h3>🏗 Platform configuration</h3>{% for k in platform_keys %}{{ field(k) }}{% endfor %}
+    <button class="btn btn-primary" type="submit">Save platform settings</button></form>
+  <form class="card form" method="post" id="notifications"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="notifications">
+    <h3>🔔 Notification configuration</h3><p class="small muted">Turning a type off stops it for everyone. People can still turn types off for themselves.</p>
+    <div class="prefs-list">{% for k in notify_keys %}{{ field(k) }}{% endfor %}</div>
+    <button class="btn btn-primary" type="submit">Save notification settings</button></form>
+  <form class="card form" method="post" id="security"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="security">
+    <h3>🔐 Security settings</h3>{% for k in security_keys %}{{ field(k) }}{% endfor %}
+    <p class="small muted">Always on: hashed passwords, CSRF protection on every form, sign-in lock-out, sessions that end when a password changes, private file uploads.</p>
+    <button class="btn btn-primary" type="submit">Save security settings</button></form>
+  <div class="card" id="account">
+    <h3>👤 Account management</h3>
+    <form class="form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="account">
+      <div class="row"><div><label for="an">Your name</label><input id="an" name="name" required value="{{ g.user['name'] }}"></div>
+        <div><label for="ae">Your e-mail</label><input id="ae" name="email" type="email" required value="{{ g.user['email'] }}"></div></div>
+      <label for="acp">Current password <small>(needed to change e-mail)</small></label><input id="acp" name="current_password" type="password" autocomplete="current-password">
+      <button class="btn btn-outline btn-sm" type="submit">Save my details</button></form>
+    <form class="form mt" method="post" id="password"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="password">
+      <h4>Change my password</h4>
+      <label for="pc">Current password</label><input id="pc" name="current_password" type="password" required autocomplete="current-password">
+      <div class="row"><div><label for="pn">New password</label><input id="pn" name="new_password" type="password" required minlength="8" autocomplete="new-password"></div>
+        <div><label for="pf">Confirm</label><input id="pf" name="confirm" type="password" required autocomplete="new-password"></div></div>
+      <button class="btn btn-outline btn-sm" type="submit">Change password</button></form>
+  </div>
+  <div class="card" id="new_admin">
+    <h3>🛡 Admin accounts</h3>
+    {% for a in admins %}<div class="list-line row-between"><span><b>{{ a['name'] }}</b> <small class="muted">{{ a['email'] }}</small></span><small class="muted">{{ 'active' if a['is_active'] else 'suspended' }} &middot; since {{ a['created_at'][:10] }}</small></div>{% endfor %}
+    <form class="form mt" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="new_admin">
+      <h4>Add another admin</h4>
+      <div class="row"><div><label for="nn">Name</label><input id="nn" name="name" required></div><div><label for="ne">E-mail</label><input id="ne" name="email" type="email" required></div></div>
+      <label for="np">Temporary password <small>(8+ characters, letters and numbers)</small></label><input id="np" name="password" type="password" required minlength="8" autocomplete="new-password">
+      <button class="btn btn-outline btn-sm" type="submit" data-confirm="Give this person full admin access?">Create admin</button></form>
+  </div>
+  <div class="card" id="database">
+    <h3>🗄️ Database</h3>
+    {% if database.engine == 'mysql' %}
+    <p class="small">Everything is saved in <b>MySQL</b> database <code>{{ database.name }}</code> on {{ database.server }}
+      ({{ database.version }}, {{ database.tables }} tables). You can open it in
+      <a href="http://localhost/phpmyadmin/index.php?route=/database/structure&amp;db={{ database.name }}" target="_blank" rel="noopener">phpMyAdmin</a>
+      while XAMPP is running.</p>
+    {% else %}
+    <p class="small">Data is saved in the SQLite file <code>{{ database.name }}</code> ({{ database.tables }} tables).
+      Set <code>DB_ENGINE=mysql</code> in <code>.env</code> to use MySQL from XAMPP.</p>
+    {% endif %}
+    <div class="db-stats">{% for label, n in database.rows %}<div><b>{{ n }}</b><small>{{ label }}</small></div>{% endfor %}</div>
+  </div>
+  <div class="card">
+    <h3>📜 Recent configuration changes</h3>
+    {% for c in changes %}<div class="list-line"><b>{{ c['item'] }}</b> <small class="muted">{{ c['old_value'][:40] }} → {{ c['new_value'][:40] }}</small><br><small class="muted">{{ c['who'] or 'system' }} &middot; {{ c['created_at'][:16] }}{% if c['reason'] %} &middot; {{ c['reason'][:60] }}{% endif %}</small></div>
+    {% else %}<p class="muted small">No changes yet.</p>{% endfor %}
+    <a class="small" href="{{ url_for('admin_tools.ai', tab='changes') }}">AI configuration log &rarr;</a>
+  </div>
+</div>
+{% endblock %}

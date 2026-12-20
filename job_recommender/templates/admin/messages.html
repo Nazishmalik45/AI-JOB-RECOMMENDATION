@@ -1,0 +1,29 @@
+{% extends "admin/layout.html" %}
+{% block title %}Messages - JobNexa AI{% endblock %}
+{% block acontent %}
+<div class="page-title"><h1>Contact &amp; feedback messages</h1><p class="muted">Feedback, technical issues, suggestions and support requests from the Contact page.</p></div>
+<div class="tabs"><a class="tab {{ 'active' if not status }}" href="{{ url_for('admin.messages', category=category or None) }}">All <span>{{ counts.values()|sum }}</span></a>
+  {% for s in statuses %}<a class="tab {{ 'active' if status == s }}" href="{{ url_for('admin.messages', status=s, category=category or None) }}">{{ s }} <span>{{ counts.get(s, 0) }}</span></a>{% endfor %}</div>
+<form class="filters-panel toolbar card" method="get">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <label class="tb-sort">Category <select name="category"><option value="">All categories</option>{% for c in categories %}<option {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}</select></label>
+  <input type="search" class="table-filter" placeholder="Filter these messages..." data-filter=".msg-card" aria-label="Filter messages"></form>
+{% for m in messages %}
+<article class="card msg-card {{ 'is-unread' if m['status'] == 'New' }}">
+  <div class="row-between"><strong>{% if m['status'] == 'New' %}<span class="dot" aria-label="New"></span>{% endif %}{{ m['subject'] or '(no subject)' }} <span class="tag">{{ m['category'] }}</span></strong>
+    <span class="muted small">JN-{{ '%06d'|format(m['id']) }} &middot; {{ m['created_at'][:16] }}</span></div>
+  <p class="muted small">{{ m['name'] }} &middot; <a href="mailto:{{ m['email'] }}">{{ m['email'] }}</a>{% if m['user_id'] %} &middot; <a href="{{ url_for('admin.view_user', user_id=m['user_id']) }}">account #{{ m['user_id'] }}</a>{% endif %}</p>
+  <p class="prewrap">{{ m['message'] }}</p>
+  <form method="post" action="{{ url_for('admin.update_message', message_id=m['id']) }}" class="msg-reply" data-ajax>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+    <label class="sr-only" for="rn{{ m['id'] }}">Reply note</label>
+    <input id="rn{{ m['id'] }}" name="reply_note" maxlength="1000" value="{{ m['reply_note'] }}" placeholder="Reply / note to the sender (shown in their notifications if they have an account)">
+    <select name="status" aria-label="Status">{% for s in statuses %}<option {{ 'selected' if s == m['status'] }}>{{ s }}</option>{% endfor %}</select>
+    <button class="btn btn-primary btn-xs" type="submit">Save</button>
+  </form>
+  <div class="row-actions">
+    <a class="btn btn-outline btn-xs" href="mailto:{{ m['email'] }}?subject=Re: {{ m['subject'] or m['category'] }} [JN-{{ '%06d'|format(m['id']) }}]">✉ Reply by email</a>
+    <form method="post" class="inline" action="{{ url_for('admin.delete_message', message_id=m['id']) }}" data-ajax data-confirm="Delete this message?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-xs">Delete</button></form>
+  </div>
+</article>
+{% else %}<div class="card empty-state"><img class="empty-art" src="{{ url_for('static', filename='img/illus-empty.svg') }}" alt=""><p>No messages here.</p></div>{% endfor %}
+{% endblock %}

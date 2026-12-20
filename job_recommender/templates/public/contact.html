@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Contact Us / Feedback - JobNexa AI{% endblock %}
+{% block content %}
+<section class="page-head" data-particles><div class="container">
+  <h1>Contact us &amp; feedback</h1>
+  <p class="lead">Questions, ideas or something not working? Tell us. Every message gets a reference number.</p>
+</div></section>
+<section class="section"><div class="container contact-layout">
+  <div>
+    <div class="contact-types" role="group" aria-label="What would you like to do?">
+      {% for cat, icon, label, hint in [('General Feedback', '💬', 'Submit feedback', 'Tell us what you think'),
+                                       ('Technical Issue', '🐞', 'Report a technical issue', 'Something is broken'),
+                                       ('Improvement Suggestion', '💡', 'Suggest an improvement', 'An idea to make it better'),
+                                       ('Support Request', '🛟', 'Contact support', 'Help with your account or jobs')] %}
+      <button type="button" class="ctype {{ 'on' if form.get('category') == cat }}" data-category="{{ cat }}" aria-pressed="{{ 'true' if form.get('category') == cat else 'false' }}"><span>{{ icon }}</span><b>{{ label }}</b><small>{{ hint }}</small></button>
+      {% endfor %}
+    </div>
+    <form class="card form" method="post" action="{{ url_for('public.contact') }}" data-dirty-guard>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="row">
+        <div><label for="name">Name</label><input id="name" name="name" required maxlength="80" value="{{ form.get('name', '') }}" autocomplete="name"></div>
+        <div><label for="email">Email</label><input id="email" name="email" type="email" required maxlength="120" value="{{ form.get('email', '') }}" autocomplete="email"></div>
+      </div>
+      <div class="row">
+        <div><label for="category">Feedback category</label>
+          <select id="category" name="category">{% for c in categories %}<option {{ 'selected' if form.get('category') == c }}>{{ c }}</option>{% endfor %}</select></div>
+        <div><label for="subject">Subject <small>(optional)</small></label><input id="subject" name="subject" maxlength="120" value="{{ form.get('subject', '') }}" placeholder="One line about your message"></div>
+      </div>
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="6" required minlength="10" maxlength="2000" data-counter placeholder="For technical issues, tell us what you did, what you expected and what happened.">{{ form.get('message', '') }}</textarea>
+      <button class="btn btn-primary" type="submit" data-loading="Sending...">📨 Send message</button>
+    </form>
+  </div>
+  <aside>
+    <div class="card"><h3>Other ways to reach us</h3>
+      <p class="small">✉ <a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
+      <p class="small">🕘 We usually reply within 1–2 working days.</p>
+      <p class="small"><a href="{{ url_for('public.help_center') }}">Help Center / FAQ</a></p></div>
+    {% if mine %}
+    <div class="card"><h3>Your recent messages</h3>
+      {% for m in mine %}<div class="list-line"><b>JN-{{ '%06d'|format(m['id']) }}</b> {{ m['subject'] or m['category'] }}<br>
+        <span class="status-pill st-{{ {'New': 'pending_review', 'In Progress': 'draft', 'Resolved': 'published'}[m['status']] }}">{{ m['status'] }}</span> <small class="muted">{{ m['created_at'][:10] }}</small>
+        {% if m['reply_note'] %}<p class="small">↪ {{ m['reply_note'] }}</p>{% endif %}</div>{% endfor %}</div>
+    {% endif %}
+  </aside>
+</div></section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/ai_panel.html" import ai_panel with context %}
+{% block title %}Match analysis: {{ r['title'] }} - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'recs' %}{% include "partials/subnav.html" %}
+<section class="section"><div class="container">
+  <p class="small"><a href="{{ url_for('seeker.recommendations') }}">&larr; Back to recommendations</a></p>
+  <div class="card job">
+    <div class="job-head">
+      <div><h1>{{ r['title'] }}</h1>
+        <p class="muted">{{ r['company'] }} &middot; {{ r['location'] }} &middot; {{ r['work_mode'] }} &middot; {{ r['job_type'] }}</p></div>
+      <div class="match big">{{ '%g'|format(r['match_percent']) }}%<small>overall match</small></div>
+    </div>
+    <div class="bar"><div class="fill" style="width: {{ r['match_percent'] }}%"></div></div>
+    <div class="two-col insights">
+      <div><h3>Where you are strongest</h3><ul>{% for f in strongest %}<li><strong>{{ f.label }}</strong> ({{ (f.score * 100)|round|int }}%): {{ f.detail }}</li>{% endfor %}</ul></div>
+      <div><h3>Where to improve</h3><ul>{% for f in weakest %}<li><strong>{{ f.label }}</strong> ({{ (f.score * 100)|round|int }}%): {{ f.detail }}</li>{% endfor %}</ul></div>
+    </div>
+  </div>
+
+  {{ ai_panel(url_for('account.ai_job_advice', job_id=r['job_id']), 'AI career coach', 'Get personalised advice for this job',
+              'Gemini explains your match in plain words and suggests your next steps.',
+              'Only your skills, levels, education level and years of experience are shared with Gemini, never your name or contact details.') }}
+
+  <h2>How the {{ '%g'|format(r['match_percent']) }}% was calculated</h2>
+  <p class="muted">Each factor is scored from 0 to 100%, multiplied by its weight, and the points are added up.</p>
+  <div class="table-wrap"><table class="factor-table">
+    <thead><tr><th>Factor</th><th>Weight</th><th>Your score</th><th>Points</th><th>Why</th></tr></thead>
+    <tbody>{% for f in r['factors'] %}
+      <tr><td><strong>{{ f.label }}</strong></td><td>{{ (f.weight * 100)|round|int }}%</td>
+        <td><div class="bar mini"><div class="fill" style="width: {{ f.score * 100 }}%"></div></div>{{ (f.score * 100)|round|int }}%</td>
+        <td>{{ f.points }}</td><td class="small">{{ f.detail }}</td></tr>{% endfor %}
+      <tr class="total"><td colspan="3"><strong>Total</strong></td><td><strong>{{ '%g'|format(r['match_percent']) }}</strong></td><td></td></tr>
+    </tbody>
+  </table></div>
+  {% if implied %}<p class="muted small">Your career goals filled in: {{ implied|join('; ') }}.</p>{% endif %}
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('seeker.missing_skills', job_id=r['job_id']) }}">Find Missing Skills</a>
+    <a class="btn btn-outline" href="{{ url_for('public.job_detail', job_id=r['job_id']) }}">View Details</a>
+    {% if applied %}<span class="ok-text">✓ Applied</span>{% else %}
+    <form method="post" class="inline" action="{{ url_for('seeker.apply', job_id=r['job_id']) }}" data-ajax><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-outline" type="submit">Apply Now</button></form>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

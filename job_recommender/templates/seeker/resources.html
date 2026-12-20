@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Learning Resources - JobNexa AI{% endblock %}
+{% block content %}
+{% set active = 'resources' %}{% include "partials/subnav.html" %}
+{% set here = request.full_path.rstrip('?') %}
+
+{% macro resource_card(r, ai_tag=False) %}
+<article class="card res-card">
+  <div class="res-head">
+    <div class="tags">
+      <span class="tag">{{ r['category'] }}</span>
+      <span class="tag tag-gray">{{ r['resource_type'] }}</span>
+      <span class="level level-{{ r['difficulty']|lower }}">{{ r['difficulty'] }}</span>
+      {% if r['price_status'] in ('Free', 'Paid') %}
+        <span class="price price-{{ r['price_status']|lower }}">{{ r['price_status'] }}</span>
+      {% endif %}
+      {% if ai_tag %}<span class="tag tag-ai">Missing Skill</span>{% endif %}
+    </div>
+  </div>
+  <h3>{{ r['title'] }}</h3>
+  <p class="muted small">
+    <strong>Skill:</strong> <span class="cap">{{ r['skill'] }}</span> &middot;
+    <strong>Platform:</strong> {{ r['platform'] }}
+    {% if r['duration'] %} &middot; <strong>Duration:</strong> {{ r['duration'] }}{% endif %}
+  </p>
+  <p class="clamp">{{ r['description'] }}</p>
+  <p class="small muted"><strong>Topic:</strong> {{ r['topic'] or (r['skill']|title ~ ' Fundamentals') }}
+    {% if r['price_status'] == 'Unknown' %} &middot; <em>Price/availability varies — check provider</em>{% endif %}
+  </p>
+  <div class="res-footer">
+    <a class="btn btn-primary btn-sm" href="{{ r['url'] }}" target="_blank" rel="noopener noreferrer">Start Learning</a>
+    <form method="post" action="{{ url_for('seeker_tools.toggle_save_resource', resource_id=r['id']) }}" class="inline" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ here }}">
+      <button class="btn btn-outline btn-sm {{ 'is-saved' if r['is_saved'] }}" type="submit">{{ '★ Saved' if r['is_saved'] else '☆ Save' }}</button>
+    </form>
+    <form method="post" action="{{ url_for('seeker_tools.set_resource_status', resource_id=r['id']) }}" class="inline-form" data-ajax>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ here }}">
+      <label class="sr-only" for="rs-{{ 'ai-' if ai_tag }}{{ r['id'] }}">Progress</label>
+      <select id="rs-{{ 'ai-' if ai_tag }}{{ r['id'] }}" name="status">
+        {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if r['progress_status'] == st }}>{{ st }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-outline btn-xs" type="submit">Update</button>
+    </form>
+  </div>
+</article>
+{% endmacro %}
+
+<section class="section"><div class="container">
+  <h1>Learning Resources</h1>
+  <p class="muted">Improve the skills identified by your AI skill gap analysis. Pricing is only labeled when verified on the provider's official platform; catalog search links ask you to check the provider directly.</p>
+
+  <div class="grid grid-4 stats">
+    <div class="card stat"><span class="stat-n">{{ stats.total_available }}</span><p>Resources listed</p></div>
+    <div class="card stat"><span class="stat-n">{{ stats.saved }}</span><p>Saved resources</p></div>
+    <div class="card stat"><span class="stat-n">{{ stats.in_progress }}</span><p>In progress</p></div>
+    <div class="card stat"><span class="stat-n ok-num">{{ stats.completed }}</span><p>Completed ({{ stats.progress_pct }}%)</p></div>
+  </div>
+  <div class="bar sg-bar" role="progressbar" aria-valuenow="{{ stats.progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="fill fill-ok" style="width: {{ stats.progress_pct }}%"></div>
+  </div>
+
+  {# ================= D. AI-Based Resource Suggestions ================= #}
+  {% if missing_skills %}
+  <div class="card callout">
+    <div class="row-between">
+      <div>
+        <h2>Suggested for Your Missing Skills</h2>
+        <p class="muted small">Based on missing skills from {{ missing_source }}:
+          {% for s in missing_skills %}<a class="pill miss" href="{{ url_for('seeker_tools.resources', skill=s) }}">{{ s }}</a>{% endfor %}
+        </p>
+      </div>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('seeker_tools.skill_gap') }}">Open Skill Gap Analysis</a>
+    </div>
+    {% if suggested %}
+    <div class="grid grid-2 mt">
+      {% for r in suggested %}{{ resource_card(r, True) }}{% endfor %}
+    </div>
+    {% else %}
+      <p class="empty">No matching resources are listed yet for those missing skills.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {# ================= A & C. Category Tabs & Filters ================= #}
+  <div class="cat-pills">
+    <a class="chip {{ 'chip-active' if not filters.category }}" href="{{ url_for('seeker_tools.resources') }}">All Categories</a>
+    {% for c in categories %}
+      <a class="chip {{ 'chip-active' if filters.category == c }}" href="{{ url_for('seeker_tools.resources', category=c) }}">{{ c }}</a>
+    {% endfor %}
+  </div>
+
+  <form class="card filters-panel" method="get" action="{{ url_for('seeker_tools.resources') }}">
+    <div class="fgrid">
+      <div><label for="lr-q">Search resources</label>
+        <input id="lr-q" name="q" type="search" value="{{ filters.q }}" placeholder="Title, skill, topic or platform"></div>
+      <div><label for="lr-cat">Category</label>
+        <select id="lr-cat" name="category"><option value="">All categories</option>
+          {% for c in categories %}<option value="{{ c }}" {{ 'selected' if filters.category == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div><label for="lr-skill">Skill</label>
+        <select id="lr-skill" name="skill"><option value="">All skills</option>
+          {% for s in all_skills %}<option value="{{ s }}" {{ 'selected' if filters.skill == s }}>{{ s }}</option>{% endfor %}</select></div>
+      <div><label for="lr-diff">Difficulty</label>
+        <select id="lr-diff" name="difficulty"><option value="">Any level</option>
+          {% for d in difficulties %}<option value="{{ d }}" {{ 'selected' if filters.difficulty == d }}>{{ d }}</option>{% endfor %}</select></div>
+      <div><label for="lr-price">Free / Paid</label>
+        <select id="lr-price" name="price"><option value="">Any</option>
+          {% for p in price_options %}<option value="{{ p }}" {{ 'selected' if filters.price == p }}>{{ 'Check provider' if p == 'Unknown' else p }}</option>{% endfor %}</select></div>
+      <div><label for="lr-view">My learning list</label>
+        <select id="lr-view" name="view">
+          <option value="">All resources</option>
+          <option value="saved" {{ 'selected' if filters.view == 'saved' }}>Saved only</option>
+          <option value="in_progress" {{ 'selected' if filters.view == 'in_progress' }}>In progress</option>
+          <option value="completed" {{ 'selected' if filters.view == 'completed' }}>Completed</option>
+        </select></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary btn-sm" type="submit">Apply filters</button>
+      {% if filtered %}<a class="btn btn-outline btn-sm" href="{{ url_for('seeker_tools.resources') }}">Clear filters</a>{% endif %}
+    </div>
+  </form>
+
+  <p class="muted">Showing {{ resources|length }} resource{{ '' if resources|length == 1 else 's' }}.</p>
+  <div class="grid grid-2">
+    {% for r in resources %}{{ resource_card(r, False) }}
+    {% else %}<div class="card"><p class="empty">No learning resources match these filters. <a href="{{ url_for('seeker_tools.resources') }}">Clear filters</a>.</p></div>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}
